@@ -37,7 +37,7 @@ class StatisticsCalculator:
             classification = classifications_by_path[change.path]
             additions = change.additions
             deletions = change.deletions
-            diff_size_bytes = len((change.raw_diff or "").encode("utf-8"))
+            diff_size_bytes = change.diff_size_bytes or len((change.raw_diff or "").encode("utf-8"))
             file_diffs.append(
                 FileDiffStatistics(
                     path=change.path,

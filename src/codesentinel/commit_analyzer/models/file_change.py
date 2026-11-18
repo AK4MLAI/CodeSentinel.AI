@@ -39,6 +39,9 @@ class FileChange(BaseModel):
 
     raw_diff: str | None = None
 
+    diff_size_bytes: int = 0
+    diff_truncated: bool = False
+
     hunks: list[DiffHunk] = Field(default_factory=list)
 
     old_submodule_commit: str | None = None

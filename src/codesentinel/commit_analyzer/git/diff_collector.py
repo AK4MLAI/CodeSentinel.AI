@@ -20,8 +20,15 @@ HUNK_PATTERN = re.compile(
 class DiffCollector:
     """Collects and parses complete file-level Git diffs."""
 
-    def __init__(self, git_client: GitClient) -> None:
+    def __init__(
+        self,
+        git_client: GitClient,
+        context_lines: int = 3,
+        max_diff_size_bytes: int | None = None,
+    ) -> None:
         self.git_client = git_client
+        self.context_lines = context_lines
+        self.max_diff_size_bytes = max_diff_size_bytes
 
     def collect(
         self,
@@ -32,6 +39,7 @@ class DiffCollector:
         """Enrich detected file changes with diffs and contents."""
 
         results = []
+        collected_diff_size = 0
 
         for change in changes:
             enriched = change.model_copy(deep=True)
@@ -48,12 +56,27 @@ class DiffCollector:
                 "--no-ext-diff",
                 "--no-color",
                 "--no-textconv",
-                "--unified=3",
+                f"--unified={self.context_lines}",
                 base_commit,
                 target_commit,
                 "--",
                 *pathspecs,
             )
+
+            enriched.diff_size_bytes = len(raw_diff_bytes)
+            enriched.is_binary = (
+                b"Binary files " in raw_diff_bytes or b"GIT binary patch" in raw_diff_bytes
+            )
+
+            if (
+                self.max_diff_size_bytes is not None
+                and collected_diff_size + enriched.diff_size_bytes > self.max_diff_size_bytes
+            ):
+                enriched.diff_truncated = True
+                results.append(enriched)
+                continue
+
+            collected_diff_size += enriched.diff_size_bytes
 
             raw_diff = raw_diff_bytes.decode(
                 "utf-8",
@@ -61,10 +84,6 @@ class DiffCollector:
             )
 
             enriched.raw_diff = raw_diff
-
-            enriched.is_binary = (
-                b"Binary files " in raw_diff_bytes or b"GIT binary patch" in raw_diff_bytes
-            )
 
             # Submodules reference Git commits, not ordinary file blobs.
             if enriched.is_submodule:

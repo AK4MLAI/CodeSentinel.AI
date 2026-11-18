@@ -2,6 +2,10 @@ class CodeSentinelError(Exception):
     """Base exception for CodeSentinel."""
 
 
+class ConfigurationError(CodeSentinelError):
+    """Raised when CodeSentinel configuration cannot be loaded or validated."""
+
+
 class GitError(CodeSentinelError):
     """Base exception for Git-related failures."""
 

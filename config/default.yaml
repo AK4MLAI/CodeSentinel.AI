@@ -27,30 +27,6 @@ git:
     analyze_uncommitted_changes: false
     include_untracked_files: false
 
-classification:
-  mode: llm
-
-  file_classification:
-    enabled: true
-    fallback_to_rules: true
-
-  change_classification:
-    enabled: true
-    fallback_to_rules: true
-
-llm:
-  enabled: true
-  provider: ollama
-
-  ollama:
-    base_url: http://localhost:11434
-    model: qwen2.5-coder-7b-16k:latest
-    timeout_seconds: 120
-
-  generation:
-    temperature: 0
-    max_tokens: 16384
-
 analysis:
   statistics:
     enabled: true

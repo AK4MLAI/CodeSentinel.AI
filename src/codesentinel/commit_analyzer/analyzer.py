@@ -1,7 +1,10 @@
+from pathlib import Path
+
 from codesentinel.commit_analyzer.analysis.risk_assessor import RiskAssessor
 from codesentinel.commit_analyzer.analysis.statistics_calculator import StatisticsCalculator
 from codesentinel.commit_analyzer.classification.change_classifier import ChangeClassifier
 from codesentinel.commit_analyzer.classification.file_classifier import FileClassifier
+from codesentinel.commit_analyzer.config import CommitAnalyzerConfig
 from codesentinel.commit_analyzer.git.commit_resolver import CommitResolver
 from codesentinel.commit_analyzer.git.diff_collector import DiffCollector
 from codesentinel.commit_analyzer.git.file_change_detector import (
@@ -9,6 +12,7 @@ from codesentinel.commit_analyzer.git.file_change_detector import (
 )
 from codesentinel.commit_analyzer.git.git_client import GitClient
 from codesentinel.commit_analyzer.models.commit_analysis import (
+    AnalysisLimitation,
     CommitAnalysis,
     RepositoryMetadata,
 )
@@ -23,11 +27,36 @@ class CommitAnalyzer:
     # the complete initial-commit diff without requiring a synthetic commit.
     EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
-    def __init__(self, repository_path: str) -> None:
-        self.git_client = GitClient(repository_path)
+    def __init__(
+        self,
+        repository_path: str | Path,
+        *,
+        configuration: CommitAnalyzerConfig | None = None,
+        config_path: str | Path | None = None,
+    ) -> None:
+        if configuration is not None and config_path is not None:
+            raise ValueError("Pass either configuration or config_path, not both.")
+
+        self.config = configuration or (
+            CommitAnalyzerConfig.load(config_path)
+            if config_path is not None
+            else CommitAnalyzerConfig.load_default()
+        )
+        self.git_client = GitClient(
+            repository_path,
+            git_executable=self.config.git.executable,
+            timeout_seconds=self.config.git.timeout_seconds,
+        )
         self.commit_resolver = CommitResolver(self.git_client)
-        self.file_change_detector = FileChangeDetector(self.git_client)
-        self.diff_collector = DiffCollector(self.git_client)
+        self.file_change_detector = FileChangeDetector(
+            self.git_client,
+            rename_threshold=self.config.git.diff.rename_threshold,
+        )
+        self.diff_collector = DiffCollector(
+            self.git_client,
+            context_lines=self.config.git.diff.effective_context_lines,
+            max_diff_size_bytes=self.config.git.diff.max_diff_size_bytes,
+        )
         self.file_classifier = FileClassifier()
         self.change_classifier = ChangeClassifier()
         self.statistics_calculator = StatisticsCalculator()
@@ -87,7 +116,7 @@ class CommitAnalyzer:
         base_commit: CommitInfo | None,
         target_commit: CommitInfo,
     ) -> CommitAnalysis:
-        changes = self.analyze_changes(
+        changes, excluded_paths = self._collect_changes(
             base_commit.sha if base_commit is not None else self.EMPTY_TREE_SHA,
             target_commit.sha,
         )
@@ -118,6 +147,7 @@ class CommitAnalyzer:
                 file_change_classifications,
                 statistics,
             ),
+            limitations=self._collection_limitations(changes, excluded_paths),
         )
 
     def analyze_changes(
@@ -130,15 +160,61 @@ class CommitAnalyzer:
         This lower-level method remains available for callers that already
         have a comparison pair. New callers should use ``analyze*`` methods.
         """
-        changes = self.file_change_detector.detect(
+        changes, _ = self._collect_changes(base_commit, target_commit)
+        return changes
+
+    def _collect_changes(
+        self,
+        base_commit: str,
+        target_commit: str,
+    ) -> tuple[list[FileChange], list[str]]:
+        detected_changes = self.file_change_detector.detect(
             base_commit,
             target_commit,
         )
+        included_changes = []
+        excluded_paths = []
+        for change in detected_changes:
+            paths = [change.path]
+            if change.old_path is not None:
+                paths.append(change.old_path)
+
+            if any(self.config.analysis.exclusions.is_excluded(path) for path in paths):
+                excluded_paths.append(change.path)
+            else:
+                included_changes.append(change)
 
         enriched_changes = self.diff_collector.collect(
             base_commit,
             target_commit,
-            changes,
+            included_changes,
         )
 
-        return enriched_changes
+        return enriched_changes, excluded_paths
+
+    @staticmethod
+    def _collection_limitations(
+        changes: list[FileChange],
+        excluded_paths: list[str],
+    ) -> list[AnalysisLimitation]:
+        limitations = []
+        if excluded_paths:
+            limitations.append(
+                AnalysisLimitation(
+                    code="EXCLUDED_PATHS",
+                    message="Configured exclusion rules omitted changed paths from analysis.",
+                    affected_paths=excluded_paths,
+                )
+            )
+
+        truncated_paths = [change.path for change in changes if change.diff_truncated]
+        if truncated_paths:
+            limitations.append(
+                AnalysisLimitation(
+                    code="DIFF_SIZE_LIMIT",
+                    message="Configured maximum diff size omitted file diff content from analysis.",
+                    affected_paths=truncated_paths,
+                )
+            )
+
+        return limitations
