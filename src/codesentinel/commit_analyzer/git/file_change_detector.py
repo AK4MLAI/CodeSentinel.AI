@@ -40,6 +40,7 @@ class FileChangeDetector:
             "--no-abbrev",
             "-z",
             f"--find-renames={self.rename_threshold}%",
+            "--find-copies",
             base_commit,
             target_commit,
         )

@@ -90,6 +90,33 @@ def test_detect_renamed_file(tmp_path):
     assert change.similarity >= 50
 
 
+def test_detect_copied_file_includes_raw_mode_metadata(tmp_path):
+    git(tmp_path, "init")
+    git(tmp_path, "config", "user.name", "Test User")
+    git(tmp_path, "config", "user.email", "test@example.com")
+
+    source = tmp_path / "source.txt"
+    source.write_text("shared content\n" * 20)
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-m", "Add source")
+    base = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+
+    source.write_text("updated shared content\n" + "shared content\n" * 19)
+    copied = tmp_path / "copied.txt"
+    copied.write_text("shared content\n" * 20)
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-m", "Copy source")
+    target = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+
+    changes = FileChangeDetector(GitClient(tmp_path)).detect(base, target)
+    copied_change = next(change for change in changes if change.path == "copied.txt")
+
+    assert copied_change.status == FileChangeStatus.COPIED
+    assert copied_change.old_path == "source.txt"
+    assert copied_change.old_mode == "100644"
+    assert copied_change.new_mode == "100644"
+
+
 def test_detect_files_with_spaces_and_unicode(tmp_path):
     git(tmp_path, "init")
     git(tmp_path, "config", "user.name", "Test User")

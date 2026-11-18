@@ -92,3 +92,5 @@ analysis:
         "EXCLUDED_PATHS",
         "DIFF_SIZE_LIMIT",
     }
+    assert analysis.warnings[0].code == "DIFF_CONTENT_OMITTED"
+    assert analysis.warnings[0].affected_paths == ["app.py"]

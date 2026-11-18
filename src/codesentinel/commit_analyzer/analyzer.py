@@ -13,6 +13,7 @@ from codesentinel.commit_analyzer.git.file_change_detector import (
 from codesentinel.commit_analyzer.git.git_client import GitClient
 from codesentinel.commit_analyzer.models.commit_analysis import (
     AnalysisLimitation,
+    AnalysisWarning,
     CommitAnalysis,
     RepositoryMetadata,
 )
@@ -147,6 +148,7 @@ class CommitAnalyzer:
                 file_change_classifications,
                 statistics,
             ),
+            warnings=self._collection_warnings(changes),
             limitations=self._collection_limitations(changes, excluded_paths),
         )
 
@@ -191,6 +193,23 @@ class CommitAnalyzer:
         )
 
         return enriched_changes, excluded_paths
+
+    @staticmethod
+    def _collection_warnings(changes: list[FileChange]) -> list[AnalysisWarning]:
+        truncated_paths = [change.path for change in changes if change.diff_truncated]
+        if not truncated_paths:
+            return []
+
+        return [
+            AnalysisWarning(
+                code="DIFF_CONTENT_OMITTED",
+                message=(
+                    "Diff content and file blobs were omitted after the configured maximum "
+                    "diff size was reached."
+                ),
+                affected_paths=truncated_paths,
+            )
+        ]
 
     @staticmethod
     def _collection_limitations(
