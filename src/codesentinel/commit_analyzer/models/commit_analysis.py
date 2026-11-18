@@ -1,25 +1,147 @@
+from enum import StrEnum
+from pathlib import Path
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from codesentinel.commit_analyzer.models.commit_info import CommitInfo
 from codesentinel.commit_analyzer.models.file_change import FileChange
 
 
-class CommitAnalysis(BaseModel):
-    """The Git facts collected for a single commit or commit-range review.
-
-    This is intentionally limited to orchestration output. Classifications,
-    statistics, and risk indicators are added by later Commit Analyzer stages.
-    """
+class RepositoryMetadata(BaseModel):
+    """Stable metadata describing the repository that was analyzed."""
 
     model_config = ConfigDict(extra="forbid")
 
-    repository_root: str
+    root: str
+    current_branch: str | None = None
+
+
+class FileClassification(BaseModel):
+    """A future classification result for one changed file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path: str
+    language: str | None = None
+    file_type: str | None = None
+    categories: list[str] = Field(default_factory=list)
+    frameworks: list[str] = Field(default_factory=list)
+
+
+class ChangeClassification(BaseModel):
+    """A future classification of an intent or area affected by a change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: str
+    affected_paths: list[str] = Field(default_factory=list)
+    evidence: list[str] = Field(default_factory=list)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+
+
+class ChangeStatistics(BaseModel):
+    """Aggregate change metrics, populated by the statistics stage."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    files_changed: int = Field(ge=0)
+    files_added: int = Field(ge=0)
+    files_modified: int = Field(ge=0)
+    files_deleted: int = Field(ge=0)
+    files_renamed: int = Field(ge=0)
+    files_copied: int = Field(ge=0)
+    additions: int = Field(ge=0)
+    deletions: int = Field(ge=0)
+    binary_files: int = Field(ge=0)
+    submodule_changes: int = Field(ge=0)
+
+
+class RiskLevel(StrEnum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+
+
+class RiskIndicator(BaseModel):
+    """One evidence-backed factor contributing to preliminary review risk."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    level: RiskLevel
+    message: str
+    affected_paths: list[str] = Field(default_factory=list)
+
+
+class RiskAssessment(BaseModel):
+    """Preliminary deterministic risk assessment, populated by a later stage."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    overall_level: RiskLevel
+    indicators: list[RiskIndicator] = Field(default_factory=list)
+
+
+class AnalysisWarning(BaseModel):
+    """A non-fatal problem encountered while collecting analysis data."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    message: str
+    affected_paths: list[str] = Field(default_factory=list)
+
+
+class AnalysisLimitation(BaseModel):
+    """A deliberate limit that affects completeness of the analysis."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    message: str
+    affected_paths: list[str] = Field(default_factory=list)
+
+
+class CommitAnalysis(BaseModel):
+    """Versioned, serializable contract for all Commit Analyzer stages."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal["1.0"] = "1.0"
+    repository: RepositoryMetadata
     target_commit: CommitInfo
     base_commit: CommitInfo | None = None
     changes: list[FileChange] = Field(default_factory=list)
+    file_classifications: list[FileClassification] = Field(default_factory=list)
+    change_classifications: list[ChangeClassification] = Field(default_factory=list)
+    statistics: ChangeStatistics | None = None
+    risk_assessment: RiskAssessment | None = None
+    warnings: list[AnalysisWarning] = Field(default_factory=list)
+    limitations: list[AnalysisLimitation] = Field(default_factory=list)
+
+    @property
+    def repository_root(self) -> str:
+        """Backward-compatible shortcut for the repository root."""
+
+        return self.repository.root
 
     @property
     def is_root_commit(self) -> bool:
         """Whether the target has no parent and is compared with an empty tree."""
 
         return self.base_commit is None
+
+    def to_json(self, *, indent: int | None = 2) -> str:
+        """Serialize the analysis using the versioned JSON contract."""
+
+        return self.model_dump_json(indent=indent)
+
+    def write_json(self, output_path: str | Path, *, indent: int | None = 2) -> Path:
+        """Write the JSON representation to ``output_path`` and return it."""
+
+        path = Path(output_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{self.to_json(indent=indent)}\n", encoding="utf-8")
+        return path

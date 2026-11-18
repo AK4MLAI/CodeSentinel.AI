@@ -4,7 +4,10 @@ from codesentinel.commit_analyzer.git.file_change_detector import (
     FileChangeDetector,
 )
 from codesentinel.commit_analyzer.git.git_client import GitClient
-from codesentinel.commit_analyzer.models.commit_analysis import CommitAnalysis
+from codesentinel.commit_analyzer.models.commit_analysis import (
+    CommitAnalysis,
+    RepositoryMetadata,
+)
 from codesentinel.commit_analyzer.models.commit_info import CommitInfo
 from codesentinel.commit_analyzer.models.file_change import FileChange
 
@@ -82,7 +85,10 @@ class CommitAnalyzer:
         )
 
         return CommitAnalysis(
-            repository_root=str(self.git_client.get_repository_root()),
+            repository=RepositoryMetadata(
+                root=str(self.git_client.get_repository_root()),
+                current_branch=self.git_client.get_current_branch(),
+            ),
             base_commit=base_commit,
             target_commit=target_commit,
             changes=changes,

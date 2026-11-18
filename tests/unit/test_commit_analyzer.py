@@ -1,3 +1,4 @@
+import json
 import subprocess
 
 from codesentinel.commit_analyzer.analyzer import CommitAnalyzer
@@ -79,3 +80,27 @@ def test_analyze_range_returns_requested_commit_metadata(tmp_path):
     assert analysis.base_commit.sha == base
     assert analysis.target_commit.sha == target
     assert analysis.changes[0].new_content == "two\n"
+
+
+def test_commit_analysis_serializes_the_versioned_contract(tmp_path):
+    create_repository(tmp_path)
+    (tmp_path / "sample.txt").write_text("content\n")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-m", "Initial commit")
+
+    analysis = CommitAnalyzer(tmp_path).analyze_latest()
+    output_path = analysis.write_json(tmp_path / "reports" / "analysis.json")
+    payload = json.loads(output_path.read_text(encoding="utf-8"))
+
+    assert analysis.to_json() == output_path.read_text(encoding="utf-8").rstrip("\n")
+    assert payload["schema_version"] == "1.0"
+    assert payload["repository"]["root"] == str(tmp_path.resolve())
+    assert payload["target_commit"]["subject"] == "Initial commit"
+    assert payload["base_commit"] is None
+    assert payload["changes"][0]["path"] == "sample.txt"
+    assert payload["file_classifications"] == []
+    assert payload["change_classifications"] == []
+    assert payload["statistics"] is None
+    assert payload["risk_assessment"] is None
+    assert payload["warnings"] == []
+    assert payload["limitations"] == []
