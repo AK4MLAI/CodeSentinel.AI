@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from codesentinel.commit_analyzer.models.commit_info import CommitInfo
-from codesentinel.commit_analyzer.models.file_change import FileChange
+from codesentinel.commit_analyzer.models.file_change import FileChange, FileChangeStatus
 
 
 class RepositoryMetadata(BaseModel):
@@ -71,8 +71,30 @@ class FileChangeClassification(BaseModel):
     classifications: list[ChangeClassification] = Field(default_factory=list)
 
 
+class LineStatistics(BaseModel):
+    """Added, deleted, and total changed lines for an aggregate."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    additions: int = Field(ge=0)
+    deletions: int = Field(ge=0)
+    changed_lines: int = Field(ge=0)
+
+
+class FileDiffStatistics(BaseModel):
+    """Size metrics for one changed file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path: str
+    additions: int = Field(ge=0)
+    deletions: int = Field(ge=0)
+    changed_lines: int = Field(ge=0)
+    diff_size_bytes: int = Field(ge=0)
+
+
 class ChangeStatistics(BaseModel):
-    """Aggregate change metrics, populated by the statistics stage."""
+    """Aggregate metrics calculated from the collected file changes."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -82,10 +104,21 @@ class ChangeStatistics(BaseModel):
     files_deleted: int = Field(ge=0)
     files_renamed: int = Field(ge=0)
     files_copied: int = Field(ge=0)
+    files_type_changed: int = Field(ge=0)
     additions: int = Field(ge=0)
     deletions: int = Field(ge=0)
     binary_files: int = Field(ge=0)
     submodule_changes: int = Field(ge=0)
+    executable_mode_changes: int = Field(ge=0)
+    symbolic_link_changes: int = Field(ge=0)
+    total_diff_size_bytes: int = Field(ge=0)
+    status_counts: dict[FileChangeStatus, int] = Field(default_factory=dict)
+    files_by_language: dict[str, int] = Field(default_factory=dict)
+    lines_by_language: dict[str, LineStatistics] = Field(default_factory=dict)
+    files_by_category: dict[str, int] = Field(default_factory=dict)
+    lines_by_category: dict[str, LineStatistics] = Field(default_factory=dict)
+    largest_files: list[FileDiffStatistics] = Field(default_factory=list)
+    largest_diffs: list[FileDiffStatistics] = Field(default_factory=list)
 
 
 class RiskLevel(StrEnum):

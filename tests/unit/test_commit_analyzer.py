@@ -107,7 +107,8 @@ def test_commit_analysis_serializes_the_versioned_contract(tmp_path):
     assert payload["file_classifications"][0]["file_type"] == "other"
     assert payload["file_change_classifications"] == [{"path": "sample.txt", "classifications": []}]
     assert payload["change_classifications"] == []
-    assert payload["statistics"] is None
+    assert payload["statistics"]["files_changed"] == 1
+    assert payload["statistics"]["additions"] == 1
     assert payload["risk_assessment"] is None
     assert payload["warnings"] == []
     assert payload["limitations"] == []
