@@ -137,6 +137,7 @@ class RiskIndicator(BaseModel):
     level: RiskLevel
     message: str
     affected_paths: list[str] = Field(default_factory=list)
+    signals: list[str] = Field(default_factory=list)
 
 
 class RiskAssessment(BaseModel):
@@ -146,6 +147,7 @@ class RiskAssessment(BaseModel):
 
     overall_level: RiskLevel
     indicators: list[RiskIndicator] = Field(default_factory=list)
+    summary: str
 
 
 class AnalysisWarning(BaseModel):

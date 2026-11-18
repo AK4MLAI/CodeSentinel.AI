@@ -109,6 +109,7 @@ def test_commit_analysis_serializes_the_versioned_contract(tmp_path):
     assert payload["change_classifications"] == []
     assert payload["statistics"]["files_changed"] == 1
     assert payload["statistics"]["additions"] == 1
-    assert payload["risk_assessment"] is None
+    assert payload["risk_assessment"]["overall_level"] == "LOW"
+    assert payload["risk_assessment"]["indicators"] == []
     assert payload["warnings"] == []
     assert payload["limitations"] == []

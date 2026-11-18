@@ -1,3 +1,4 @@
+from codesentinel.commit_analyzer.analysis.risk_assessor import RiskAssessor
 from codesentinel.commit_analyzer.analysis.statistics_calculator import StatisticsCalculator
 from codesentinel.commit_analyzer.classification.change_classifier import ChangeClassifier
 from codesentinel.commit_analyzer.classification.file_classifier import FileClassifier
@@ -30,6 +31,7 @@ class CommitAnalyzer:
         self.file_classifier = FileClassifier()
         self.change_classifier = ChangeClassifier()
         self.statistics_calculator = StatisticsCalculator()
+        self.risk_assessor = RiskAssessor()
 
     def analyze_latest(self) -> CommitAnalysis:
         """Analyze ``HEAD`` relative to its first parent."""
@@ -96,6 +98,8 @@ class CommitAnalyzer:
             file_classifications,
         )
 
+        statistics = self.statistics_calculator.calculate(changes, file_classifications)
+
         return CommitAnalysis(
             repository=RepositoryMetadata(
                 root=str(self.git_client.get_repository_root()),
@@ -107,7 +111,13 @@ class CommitAnalyzer:
             file_classifications=file_classifications,
             file_change_classifications=file_change_classifications,
             change_classifications=self.change_classifier.aggregate(file_change_classifications),
-            statistics=self.statistics_calculator.calculate(changes, file_classifications),
+            statistics=statistics,
+            risk_assessment=self.risk_assessor.assess(
+                changes,
+                file_classifications,
+                file_change_classifications,
+                statistics,
+            ),
         )
 
     def analyze_changes(
