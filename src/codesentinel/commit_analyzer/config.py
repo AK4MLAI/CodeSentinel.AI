@@ -1,3 +1,4 @@
+from enum import StrEnum
 from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -35,6 +36,21 @@ class GitSettings(BaseModel):
     executable: str = "git"
     timeout_seconds: int = Field(default=60, gt=0)
     diff: DiffSettings = Field(default_factory=DiffSettings)
+    analysis: "GitAnalysisSettings" = Field(default_factory=lambda: GitAnalysisSettings())
+
+
+class MergeStrategy(StrEnum):
+    """Supported strategy for reviewing one merge commit."""
+
+    FIRST_PARENT = "first_parent"
+
+
+class GitAnalysisSettings(BaseModel):
+    """Git comparison settings for commit analysis."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    merge_strategy: MergeStrategy = MergeStrategy.FIRST_PARENT
 
 
 class ExclusionSettings(BaseModel):

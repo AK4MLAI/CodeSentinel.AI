@@ -29,6 +29,7 @@ def test_loads_default_llm_independent_commit_analyzer_configuration():
     assert config.git.timeout_seconds == 60
     assert config.git.diff.rename_threshold == 50
     assert config.git.diff.effective_context_lines == 3
+    assert config.git.analysis.merge_strategy.value == "first_parent"
     assert config.analysis.exclusions.is_excluded("node_modules/package/index.js")
     assert config.analysis.exclusions.is_excluded("package-lock.lock")
     assert not hasattr(config, "llm")

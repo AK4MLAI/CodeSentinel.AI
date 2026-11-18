@@ -15,6 +15,7 @@ from codesentinel.commit_analyzer.models.commit_analysis import (
     AnalysisLimitation,
     AnalysisWarning,
     CommitAnalysis,
+    ComparisonStrategy,
     RepositoryMetadata,
 )
 from codesentinel.commit_analyzer.models.commit_info import CommitInfo
@@ -79,7 +80,12 @@ class CommitAnalyzer:
         target_commit = self.commit_resolver.resolve_commit(revision)
         base_commit = self._resolve_first_parent(target_commit)
 
-        return self._analyze_resolved(base_commit, target_commit)
+        comparison_strategy = (
+            ComparisonStrategy.EMPTY_TREE
+            if base_commit is None
+            else ComparisonStrategy.FIRST_PARENT
+        )
+        return self._analyze_resolved(base_commit, target_commit, comparison_strategy)
 
     def analyze_range(
         self,
@@ -92,6 +98,7 @@ class CommitAnalyzer:
         return self._analyze_resolved(
             commit_range.base_commit,
             commit_range.target_commit,
+            ComparisonStrategy.EXPLICIT_RANGE,
         )
 
     def analyze(
@@ -110,12 +117,16 @@ class CommitAnalyzer:
         if not target_commit.parent_shas:
             return None
 
+        if self.config.git.analysis.merge_strategy.value != "first_parent":
+            raise ValueError("Unsupported merge strategy.")
+
         return self.commit_resolver.resolve_commit(target_commit.parent_shas[0])
 
     def _analyze_resolved(
         self,
         base_commit: CommitInfo | None,
         target_commit: CommitInfo,
+        comparison_strategy: ComparisonStrategy,
     ) -> CommitAnalysis:
         changes, excluded_paths = self._collect_changes(
             base_commit.sha if base_commit is not None else self.EMPTY_TREE_SHA,
@@ -135,6 +146,7 @@ class CommitAnalyzer:
                 root=str(self.git_client.get_repository_root()),
                 current_branch=self.git_client.get_current_branch(),
             ),
+            comparison_strategy=comparison_strategy,
             base_commit=base_commit,
             target_commit=target_commit,
             changes=changes,

@@ -17,6 +17,14 @@ class RepositoryMetadata(BaseModel):
     current_branch: str | None = None
 
 
+class ComparisonStrategy(StrEnum):
+    """The Git-tree comparison used to produce an analysis."""
+
+    FIRST_PARENT = "FIRST_PARENT"
+    EXPLICIT_RANGE = "EXPLICIT_RANGE"
+    EMPTY_TREE = "EMPTY_TREE"
+
+
 class FileClassification(BaseModel):
     """A deterministic classification result for one changed file."""
 
@@ -177,6 +185,7 @@ class CommitAnalysis(BaseModel):
 
     schema_version: Literal["1.0"] = "1.0"
     repository: RepositoryMetadata
+    comparison_strategy: ComparisonStrategy
     target_commit: CommitInfo
     base_commit: CommitInfo | None = None
     changes: list[FileChange] = Field(default_factory=list)
