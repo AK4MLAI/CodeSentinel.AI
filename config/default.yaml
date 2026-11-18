@@ -1,0 +1,80 @@
+
+application:
+  name: CodeSentinel
+  version: "0.1.0"
+  environment: development
+
+git:
+  executable: git
+  timeout_seconds: 60
+
+  analysis:
+    mode: commit_range
+    base_commit: null
+    target_commit: HEAD
+    merge_strategy: first_parent
+
+  diff:
+    format: full
+    detect_renames: true
+    rename_threshold: 50
+    include_context: true
+    context_lines: 3
+    max_diff_size_mb: 20
+
+  working_tree:
+    report_status: true
+    analyze_uncommitted_changes: false
+    include_untracked_files: false
+
+classification:
+  mode: llm
+
+  file_classification:
+    enabled: true
+    fallback_to_rules: true
+
+  change_classification:
+    enabled: true
+    fallback_to_rules: true
+
+llm:
+  enabled: true
+  provider: ollama
+
+  ollama:
+    base_url: http://localhost:11434
+    model: qwen2.5-coder-7b-16k:latest
+    timeout_seconds: 120
+
+  generation:
+    temperature: 0
+    max_tokens: 16384
+
+analysis:
+  statistics:
+    enabled: true
+
+  risk_assessment:
+    enabled: true
+
+  exclusions:
+    directories:
+      - .git
+      - .venv
+      - node_modules
+      - build
+      - dist
+
+    files:
+      - "*.lock"
+
+reporting:
+  format: json
+  output_directory: reports
+  include_raw_diff: true
+
+logging:
+  level: INFO
+  console: true
+  file: logs/codesentinel.log

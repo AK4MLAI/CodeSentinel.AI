@@ -1,0 +1,34 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Environment
+.env
+
+# Test and quality
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# Logs
+logs/
+*.log
+
+# Generated reports
+reports/*
+
+# OS
+.DS_Store
+Thumbs.db
