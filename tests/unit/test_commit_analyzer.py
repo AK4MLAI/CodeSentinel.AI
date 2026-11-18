@@ -43,6 +43,8 @@ def test_analyze_latest_uses_head_first_parent(tmp_path):
     assert len(analysis.changes) == 1
     assert analysis.changes[0].path == "sample.py"
     assert analysis.changes[0].status == FileChangeStatus.MODIFIED
+    assert analysis.file_classifications[0].language == "Python"
+    assert analysis.file_classifications[0].file_type == "source"
 
 
 def test_analyze_root_commit_compares_against_empty_tree(tmp_path):
@@ -98,7 +100,7 @@ def test_commit_analysis_serializes_the_versioned_contract(tmp_path):
     assert payload["target_commit"]["subject"] == "Initial commit"
     assert payload["base_commit"] is None
     assert payload["changes"][0]["path"] == "sample.txt"
-    assert payload["file_classifications"] == []
+    assert payload["file_classifications"][0]["file_type"] == "other"
     assert payload["change_classifications"] == []
     assert payload["statistics"] is None
     assert payload["risk_assessment"] is None

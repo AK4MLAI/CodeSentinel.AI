@@ -18,7 +18,7 @@ class RepositoryMetadata(BaseModel):
 
 
 class FileClassification(BaseModel):
-    """A future classification result for one changed file."""
+    """A deterministic classification result for one changed file."""
 
     model_config = ConfigDict(extra="forbid")
 

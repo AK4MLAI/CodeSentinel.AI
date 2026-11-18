@@ -1,3 +1,4 @@
+from codesentinel.commit_analyzer.classification.file_classifier import FileClassifier
 from codesentinel.commit_analyzer.git.commit_resolver import CommitResolver
 from codesentinel.commit_analyzer.git.diff_collector import DiffCollector
 from codesentinel.commit_analyzer.git.file_change_detector import (
@@ -24,6 +25,7 @@ class CommitAnalyzer:
         self.commit_resolver = CommitResolver(self.git_client)
         self.file_change_detector = FileChangeDetector(self.git_client)
         self.diff_collector = DiffCollector(self.git_client)
+        self.file_classifier = FileClassifier()
 
     def analyze_latest(self) -> CommitAnalysis:
         """Analyze ``HEAD`` relative to its first parent."""
@@ -92,6 +94,7 @@ class CommitAnalyzer:
             base_commit=base_commit,
             target_commit=target_commit,
             changes=changes,
+            file_classifications=self.file_classifier.classify_all(changes),
         )
 
     def analyze_changes(
