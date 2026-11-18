@@ -29,15 +29,46 @@ class FileClassification(BaseModel):
     frameworks: list[str] = Field(default_factory=list)
 
 
-class ChangeClassification(BaseModel):
-    """A future classification of an intent or area affected by a change."""
+class ChangeCategory(StrEnum):
+    BUSINESS_LOGIC = "BUSINESS_LOGIC"
+    API_INTERFACE = "API_INTERFACE"
+    DATABASE = "DATABASE"
+    AUTHENTICATION_SECURITY = "AUTHENTICATION_SECURITY"
+    CONFIGURATION_INFRASTRUCTURE = "CONFIGURATION_INFRASTRUCTURE"
+    DEPENDENCY_CHANGE = "DEPENDENCY_CHANGE"
+    TESTS = "TESTS"
+    DOCUMENTATION = "DOCUMENTATION"
+    BUILD_CI = "BUILD_CI"
+
+
+class ClassificationEvidence(BaseModel):
+    """The deterministic rule that supports a classification."""
 
     model_config = ConfigDict(extra="forbid")
 
-    category: str
+    rule: str
+    message: str
+    path: str | None = None
+
+
+class ChangeClassification(BaseModel):
+    """An evidence-backed intent or role classification."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: ChangeCategory
     affected_paths: list[str] = Field(default_factory=list)
-    evidence: list[str] = Field(default_factory=list)
+    evidence: list[ClassificationEvidence] = Field(default_factory=list)
     confidence: float | None = Field(default=None, ge=0, le=1)
+
+
+class FileChangeClassification(BaseModel):
+    """All roles identified for one changed file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path: str
+    classifications: list[ChangeClassification] = Field(default_factory=list)
 
 
 class ChangeStatistics(BaseModel):
@@ -115,6 +146,7 @@ class CommitAnalysis(BaseModel):
     base_commit: CommitInfo | None = None
     changes: list[FileChange] = Field(default_factory=list)
     file_classifications: list[FileClassification] = Field(default_factory=list)
+    file_change_classifications: list[FileChangeClassification] = Field(default_factory=list)
     change_classifications: list[ChangeClassification] = Field(default_factory=list)
     statistics: ChangeStatistics | None = None
     risk_assessment: RiskAssessment | None = None

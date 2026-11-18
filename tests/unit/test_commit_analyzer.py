@@ -2,6 +2,7 @@ import json
 import subprocess
 
 from codesentinel.commit_analyzer.analyzer import CommitAnalyzer
+from codesentinel.commit_analyzer.models.commit_analysis import ChangeCategory
 from codesentinel.commit_analyzer.models.file_change import FileChangeStatus
 
 
@@ -45,6 +46,9 @@ def test_analyze_latest_uses_head_first_parent(tmp_path):
     assert analysis.changes[0].status == FileChangeStatus.MODIFIED
     assert analysis.file_classifications[0].language == "Python"
     assert analysis.file_classifications[0].file_type == "source"
+    assert analysis.file_change_classifications[0].classifications[0].category == (
+        ChangeCategory.BUSINESS_LOGIC
+    )
 
 
 def test_analyze_root_commit_compares_against_empty_tree(tmp_path):
@@ -101,6 +105,7 @@ def test_commit_analysis_serializes_the_versioned_contract(tmp_path):
     assert payload["base_commit"] is None
     assert payload["changes"][0]["path"] == "sample.txt"
     assert payload["file_classifications"][0]["file_type"] == "other"
+    assert payload["file_change_classifications"] == [{"path": "sample.txt", "classifications": []}]
     assert payload["change_classifications"] == []
     assert payload["statistics"] is None
     assert payload["risk_assessment"] is None
