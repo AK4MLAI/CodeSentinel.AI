@@ -1,10 +1,13 @@
 from contextlib import ExitStack
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, TextIO
 
 import typer
+from pydantic import ValidationError
 
 from codesentinel.commit_analyzer.analyzer import CommitAnalyzer
+from codesentinel.commit_analyzer.config import CommitAnalyzerConfig
+from codesentinel.commit_analyzer.git.git_client import GitClient
 from codesentinel.commit_analyzer.models.commit_analysis import CommitAnalysis
 from codesentinel.core.exceptions import CodeSentinelError
 
@@ -89,8 +92,6 @@ def review_commit(
         typer.echo("Error: Install review support with pip install -e '.[llm]'.", err=True)
         raise typer.Exit(1) from None
 
-    from pydantic import ValidationError
-
     from codesentinel.correctness_review import ReviewStatus, review_changes
     from codesentinel.llm.providers.ollama import request_review
 
@@ -106,25 +107,99 @@ def review_commit(
 
     try:
         with ExitStack() as stack:
-            trace = None
-            if trace_path is not None:
-                trace_path.parent.mkdir(parents=True, exist_ok=True)
-                trace = stack.enter_context(trace_path.open("x", encoding="utf-8"))
+            trace = _open_trace(stack, trace_path)
             client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
             result = review_changes(
                 analysis, lambda prompt, payload, schema: request_review(
                     client, model, prompt, payload, schema, trace=trace,
                 ),
             )
-    except FileExistsError:
-        typer.echo("Error: The trace path already exists. Choose a new file.", err=True)
-        raise typer.Exit(1) from None
     except OSError as exc:
         typer.echo(f"Error: Unable to write review trace: {exc}", err=True)
         raise typer.Exit(1) from None
     typer.echo(result.model_dump_json(indent=2))
     if result.status in {ReviewStatus.PARTIAL, ReviewStatus.FAILED}:
         raise typer.Exit(1)
+
+
+@app.command("context")
+def resolve_commit_context(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    repository: Annotated[
+        Path | None, typer.Option("--repo", "-r", help="Override the report's repository path."),
+    ] = None,
+    config_path: Annotated[
+        Path | None, typer.Option("--config", help="Use the same exclusions as analyze."),
+    ] = None,
+    trace_path: Annotated[
+        Path | None, typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Resolve change dependencies and recommend specialist reviews as JSON."""
+    try:
+        import httpx
+
+        from codesentinel.context_resolver.resolver import resolve_context
+        from codesentinel.llm.providers.ollama import request_review
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"httpx", "tree_sitter", "tree_sitter_java"}:
+            raise
+        typer.echo("Error: Install CACRA support with pip install -e '.[llm,cacra]'.", err=True)
+        raise typer.Exit(1) from None
+
+    try:
+        analysis = CommitAnalysis.model_validate_json(report.read_bytes())
+    except (OSError, ValidationError):
+        typer.echo("Error: Expected a readable Commit Analyzer JSON report.", err=True)
+        raise typer.Exit(1) from None
+
+    model = model.strip()
+    if not model or model.lower().endswith("-cloud") or ":cloud" in model.lower():
+        typer.echo("Error: Select a locally installed, non-cloud Ollama model.", err=True)
+        raise typer.Exit(1)
+
+    try:
+        config = (
+            CommitAnalyzerConfig.load(config_path) if config_path
+            else CommitAnalyzerConfig.load_default()
+        )
+        git = GitClient(
+            repository or analysis.repository_root,
+            git_executable=config.git.executable,
+            timeout_seconds=config.git.timeout_seconds,
+        )
+        with ExitStack() as stack:
+            trace = _open_trace(stack, trace_path)
+            client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
+            result = resolve_context(
+                analysis, git, config.analysis.exclusions,
+                lambda prompt, payload, schema: request_review(
+                    client, model, prompt, payload, schema, trace=trace,
+                ),
+            )
+    except CodeSentinelError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from None
+    except OSError as exc:
+        if trace_path is None:
+            raise
+        typer.echo(f"Error: Unable to write CACRA trace: {exc}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(result.model_dump_json(indent=2))
+    if result.status in {"partial", "failed"}:
+        raise typer.Exit(1)
+
+
+def _open_trace(stack: ExitStack, path: Path | None) -> TextIO | None:
+    if path is None:
+        return None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        return stack.enter_context(path.open("x", encoding="utf-8"))
+    except FileExistsError:
+        typer.echo("Error: The trace path already exists. Choose a new file.", err=True)
+        raise typer.Exit(1) from None
 
 
 def _resolve_output_path(output: str, analysis: CommitAnalysis) -> Path:

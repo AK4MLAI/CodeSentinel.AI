@@ -31,7 +31,70 @@ python -m venv .venv
 # Linux / macOS
 source .venv/bin/activate
 
-pip install -e ".[dev,llm]"
+pip install -e ".[dev,llm,cacra]"
+```
+
+## Change-Aware Context Resolver Agent (CACRA)
+
+Run `analyze` for a commit or range, then use `context` with its JSON report.
+CACRA currently resolves Java source. Install the optional Java parser and use
+a locally installed Ollama model with cloud features disabled
+(`OLLAMA_NO_CLOUD=1`). Pass the same `--config` to both commands so CACRA also
+excludes matching files when looking for dependencies. Add `--repo` to `context`
+if the report's repository has moved.
+
+```powershell
+pip install -e ".[dev,llm,cacra]"
+codesentinel analyze HEAD --repo 'C:\path\to\repo' --config analyzer.yml --output original.json
+codesentinel context original.json --config analyzer.yml --model YOUR_LOCAL_MODEL |
+    Set-Content -Encoding UTF8 context.json
+```
+
+CACRA uses the exact Git revisions in the input, not the working tree. It searches
+for relevant Java symbols using Git, then parses only matching, bounded candidates.
+It does not send the Commit Analyzer report or upload files wholesale. One model
+request receives change metadata, dependency paths, and line-anchored excerpts.
+The JSON evidence payload is capped at 16,000 UTF-8 bytes; the resolver
+reads at most 48 Java files per revision (128 KiB per file) and returns at most
+32 excerpts (1 KiB each).
+
+The versioned JSON report contains:
+
+- `changes`: changed files and declarations on the base and target sides.
+- `direct_dependencies` and `indirect_dependencies`: one- and two-step paths from
+  changed declarations. Steps retain the real direction of the call, class or
+  method reference, inheritance, interface implementation, or override.
+- `related_tests` and `snippets`: linked test declarations and excerpts with Git
+  paths, sides, line numbers, and evidence IDs. `recommended_snippet_ids` is the
+  model's selection from the evidence it received.
+- `risk` and `routes`: preliminary impact and recommendations for all nine
+  specialist reviews. A confirmed plain-message edit in an existing low-severity
+  logger call stays low risk and does not trigger architecture, database, or
+  security review. New logging calls, log-level changes, computed arguments, and
+  audit messages do not receive that override. Downstream components can follow
+  route `evidence_ids` to changes, dependency paths, or snippets; `not_assessed`
+  means evidence was insufficient to rule out the review.
+- `gaps`, `status`, and `model_status`: unsupported source, omitted evidence,
+  ambiguous call targets, and model failures are explicit. `partial` and `failed`
+  exit with code 1 but still print available results.
+
+Java resolution is static and best-effort, not a compiler or a build. It does not
+infer runtime dispatch, framework wiring, reflection, or same-arity overload
+types. Non-Java changes can inform risk and routing through analyzer metadata but
+do not contribute structural relationships. `complete` means the bounded
+analysis and assessment ran without a reported gap, not that every dependency
+was found. CACRA only recommends specialist agents; it does not run them.
+Keep the output local: it can contain private source excerpts.
+
+To log the exact Ollama request and raw response, add `--trace` and choose a new
+file. Tracing is off by default. It records the request and response even if
+CACRA rejects the model output, or a transport error if no response arrived.
+Keep traces local and do not commit them: the request contains source excerpts.
+
+```powershell
+codesentinel context original.json --config analyzer.yml --model YOUR_LOCAL_MODEL `
+    --trace .\logs\cacra.jsonl | Set-Content -Encoding UTF8 context.json
+Get-Content .\logs\cacra.jsonl
 ```
 
 ## Correctness review
