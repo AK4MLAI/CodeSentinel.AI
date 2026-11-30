@@ -264,6 +264,50 @@ are static findings, not reproduced defects. Missing evidence is reported
 in `gaps`, not as a finding. `partial` and `failed` exit with code 1 and still
 print JSON.
 
+## Standards review
+
+The Standards Review Agent checks changed code for project-specific naming,
+formatting, reuse, API, documentation, Java and Spring, maintainability,
+dependency declaration, and configuration conventions. It does not impose
+general style preferences or review functional correctness.
+
+```powershell
+codesentinel standards .\original.json --model YOUR_LOCAL_MODEL `
+    --context .\context.json --guidelines .\guidelines.json --checks .\checks.json |
+    Set-Content -Encoding UTF8 standards.json
+```
+
+All three evidence options are optional. `--context` takes a CACRA report
+for the same base and target; it supplies related source excerpts. A finding
+must cite a supplied project rule, a pattern evidenced by at least two
+established peer files, or a contradiction between a comment and the code.
+Without that evidence the agent does not turn a preference into a rule.
+
+`--guidelines` contains selected rules from project policy or configuration:
+
+```json
+{"guidelines":[{"source":"CONTRIBUTING.md#spring","rule":"Services use constructor injection.","paths":["src/main/java/*"]}]}
+```
+
+The optional `paths` patterns match repository-relative paths with `/`;
+omitting them applies the rule to all paths. `--checks` accepts normalized
+diagnostics from an existing Checkstyle, Spotless, PMD, or custom check run:
+
+```json
+{"commit":"TARGET_SHA","diagnostics":[{"tool":"Checkstyle","rule":"MethodName","path":"src/main/java/Example.java","line":12,"message":"Method name violates the naming pattern."}]}
+```
+
+Use the full target SHA and a one-based target line. The agent does not run
+those tools. It lists applicable diagnostics separately and suppresses a
+model finding on the same line unless it cites the diagnostic and adds
+independently supported project context. Findings include the changed
+line, applicable standard, evidence IDs, and a compliant alternative.
+
+The review sends at most 24 local model requests, capped at 9,000 UTF-8 bytes
+of evidence each. Use the same exclusions for the input reports and keep
+optional `--trace` output local. Missing or omitted evidence is reported
+in `gaps`; `partial` and `failed` exit with code 1 and still print JSON.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed

@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from enum import StrEnum
 from functools import partial
 from itertools import chain
@@ -143,6 +143,8 @@ def review_hunks(
     specialist: str,
     separate_snapshots: bool = False,
     prioritize_tests: bool = False,
+    supplemental: Callable[[HunkEvidence, set[tuple[Side, int]]], Iterable[EvidenceItem]]
+    | None = None,
 ) -> HunkReviewReport[_FindingType]:
     if context and (context.commit, context.base_commit) != (report.commit, report.base_commit):
         raise CodeSentinelError(
@@ -227,10 +229,17 @@ def review_hunks(
                 anchors,
                 separate_snapshots=separate_snapshots,
             )
+            extra = list(supplemental(anchor, anchors)) if supplemental is not None else []
+            groups: dict[str, list[dict[str, object]]] = {
+                "diff": [],
+                "dependency_paths": [],
+                "snippets": [],
+                **{group: [] for group, _, _ in extra},
+            }
             payload, ids, omitted = pack_evidence(
                 {"primary_hunk_id": ident, "incomplete": bool(excluded) or context_omitted},
-                {"diff": [], "dependency_paths": [], "snippets": []},
-                chain([primary], context_items),
+                groups,
+                chain([primary], extra, context_items),
                 limit=MAX_BATCH_BYTES,
             )
             if ident not in ids:

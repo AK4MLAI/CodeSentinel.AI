@@ -1,4 +1,5 @@
 from contextlib import ExitStack
+from functools import partial
 from pathlib import Path
 from typing import Annotated, Literal, TextIO
 
@@ -452,12 +453,48 @@ def review_commit_error_handling(
     _review_anchored_command(report, model, context_path, trace_path, "error-handling")
 
 
+@app.command("standards")
+def review_commit_standards(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    context_path: Annotated[
+        Path | None,
+        typer.Option("--context", help="Optional CACRA report for the same comparison."),
+    ] = None,
+    guidelines_path: Annotated[
+        Path | None,
+        typer.Option("--guidelines", help="Project coding rules in JSON."),
+    ] = None,
+    checks_path: Annotated[
+        Path | None,
+        typer.Option("--checks", help="Existing normalized tool diagnostics JSON."),
+    ] = None,
+    trace_path: Annotated[
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Review changed code against evidenced project standards."""
+    _review_anchored_command(
+        report,
+        model,
+        context_path,
+        trace_path,
+        "standards",
+        guidelines_path=guidelines_path,
+        checks_path=checks_path,
+    )
+
+
 def _review_anchored_command(
     report: Path,
     model: str,
     context_path: Path | None,
     trace_path: Path | None,
-    specialist: Literal["performance", "concurrency", "error-handling"],
+    specialist: Literal["performance", "concurrency", "error-handling", "standards"],
+    *,
+    guidelines_path: Path | None = None,
+    checks_path: Path | None = None,
 ) -> None:
     try:
         import httpx
@@ -472,6 +509,7 @@ def _review_anchored_command(
     from codesentinel.error_handling_review import review_error_handling
     from codesentinel.llm.providers.ollama import request_review
     from codesentinel.performance_review import review_performance
+    from codesentinel.standards_review import AutomatedChecks, ProjectGuidelines, review_standards
 
     try:
         analysis = CommitAnalysis.model_validate_json(report.read_text(encoding="utf-8-sig"))
@@ -490,10 +528,29 @@ def _review_anchored_command(
             raise typer.Exit(1) from None
 
     model = _local_model(model)
+    guidelines = None
+    if guidelines_path is not None:
+        try:
+            guidelines = ProjectGuidelines.model_validate_json(
+                guidelines_path.read_text(encoding="utf-8-sig"),
+            )
+        except (OSError, UnicodeError, ValidationError):
+            typer.echo("Error: Expected readable project guidelines JSON.", err=True)
+            raise typer.Exit(1) from None
+    checks = None
+    if checks_path is not None:
+        try:
+            checks = AutomatedChecks.model_validate_json(
+                checks_path.read_text(encoding="utf-8-sig"),
+            )
+        except (OSError, UnicodeError, ValidationError):
+            typer.echo("Error: Expected readable automated diagnostics JSON.", err=True)
+            raise typer.Exit(1) from None
     review = {
         "concurrency": review_concurrency,
         "error-handling": review_error_handling,
         "performance": review_performance,
+        "standards": partial(review_standards, guidelines=guidelines, checks=checks),
     }[specialist]
     try:
         with ExitStack() as stack:
