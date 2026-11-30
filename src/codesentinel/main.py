@@ -80,7 +80,8 @@ def review_commit(
     report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
     model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
     trace_path: Annotated[
-        Path | None, typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
     ] = None,
 ) -> None:
     """Review the supplied commit diff for correctness and print JSON."""
@@ -110,8 +111,14 @@ def review_commit(
             trace = _open_trace(stack, trace_path)
             client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
             result = review_changes(
-                analysis, lambda prompt, payload, schema: request_review(
-                    client, model, prompt, payload, schema, trace=trace,
+                analysis,
+                lambda prompt, payload, schema: request_review(
+                    client,
+                    model,
+                    prompt,
+                    payload,
+                    schema,
+                    trace=trace,
                 ),
             )
     except OSError as exc:
@@ -127,13 +134,16 @@ def resolve_commit_context(
     report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
     model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
     repository: Annotated[
-        Path | None, typer.Option("--repo", "-r", help="Override the report's repository path."),
+        Path | None,
+        typer.Option("--repo", "-r", help="Override the report's repository path."),
     ] = None,
     config_path: Annotated[
-        Path | None, typer.Option("--config", help="Use the same exclusions as analyze."),
+        Path | None,
+        typer.Option("--config", help="Use the same exclusions as analyze."),
     ] = None,
     trace_path: Annotated[
-        Path | None, typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
     ] = None,
 ) -> None:
     """Resolve change dependencies and recommend specialist reviews as JSON."""
@@ -161,7 +171,8 @@ def resolve_commit_context(
 
     try:
         config = (
-            CommitAnalyzerConfig.load(config_path) if config_path
+            CommitAnalyzerConfig.load(config_path)
+            if config_path
             else CommitAnalyzerConfig.load_default()
         )
         git = GitClient(
@@ -173,9 +184,16 @@ def resolve_commit_context(
             trace = _open_trace(stack, trace_path)
             client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
             result = resolve_context(
-                analysis, git, config.analysis.exclusions,
+                analysis,
+                git,
+                config.analysis.exclusions,
                 lambda prompt, payload, schema: request_review(
-                    client, model, prompt, payload, schema, trace=trace,
+                    client,
+                    model,
+                    prompt,
+                    payload,
+                    schema,
+                    trace=trace,
                 ),
             )
     except CodeSentinelError as exc:

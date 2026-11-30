@@ -86,15 +86,25 @@ def test_review_anchors_findings_and_reports_missing_coverage(tmp_path, monkeypa
         reviewed.append(json.loads(payload))
         if reviewed[-1]["path"] == "second.py":
             return json.dumps({"limitation": None, "findings": []})
-        return json.dumps({
-            "limitation": None,
-            "findings": [
-                {"side": "target", "line": 1, "title": "Changed threshold",
-                 "explanation": "The new threshold rejects the previously accepted value."},
-                {"side": "target", "line": 999, "title": "Invented location",
-                 "explanation": "Not anchored to the diff."},
-            ],
-        })
+        return json.dumps(
+            {
+                "limitation": None,
+                "findings": [
+                    {
+                        "side": "target",
+                        "line": 1,
+                        "title": "Changed threshold",
+                        "explanation": "The new threshold rejects the previously accepted value.",
+                    },
+                    {
+                        "side": "target",
+                        "line": 999,
+                        "title": "Invented location",
+                        "explanation": "Not anchored to the diff.",
+                    },
+                ],
+            }
+        )
 
     monkeypatch.setattr(ollama, "request_review", review)
     result = runner.invoke(app, ["review", str(path), "--model", "fixture"])
@@ -117,14 +127,26 @@ def test_review_trace_keeps_raw_response_for_rejected_finding(tmp_path, monkeypa
     path = tmp_path / "original.json"
     assert runner.invoke(app, ["analyze", "--repo", str(tmp_path), "-o", str(path)]).exit_code == 0
     trace = tmp_path / "logs" / "ollama.jsonl"
-    raw = json.dumps({
-        "done": True,
-        "message": {"content": json.dumps({
-            "limitation": None,
-            "findings": [{"side": "target", "line": 999, "title": "Rejected",
-                          "explanation": "No matching changed line."}],
-        })},
-    })
+    raw = json.dumps(
+        {
+            "done": True,
+            "message": {
+                "content": json.dumps(
+                    {
+                        "limitation": None,
+                        "findings": [
+                            {
+                                "side": "target",
+                                "line": 999,
+                                "title": "Rejected",
+                                "explanation": "No matching changed line.",
+                            }
+                        ],
+                    }
+                )
+            },
+        }
+    )
     requests = []
 
     def respond(request):
@@ -157,9 +179,14 @@ def test_ollama_unfinished_response_fails_explicitly():
         assert request.url.host == "127.0.0.1"
         assert body["format"] == {"type": "object"}
         assert [message["role"] for message in body["messages"]] == ["system", "user"]
-        return httpx.Response(200, json={
-            "done": True, "done_reason": "length", "message": {"content": "{}"},
-        })
+        return httpx.Response(
+            200,
+            json={
+                "done": True,
+                "done_reason": "length",
+                "message": {"content": "{}"},
+            },
+        )
 
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
         with pytest.raises(ReviewModelError, match="did not finish"):

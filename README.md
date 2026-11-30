@@ -111,7 +111,9 @@ codesentinel review original.json --model YOUR_LOCAL_MODEL |
 ```
 
 The review sends each available text hunk and its surrounding diff context
-to the local model. It prints only findings, coverage counts, and gaps; it
+to the local model. It checks for logic errors, null handling, edge cases,
+incorrect assumptions about data or API contracts, invalid state transitions,
+and exception handling regressions. It prints only findings, coverage counts, and gaps; it
 does not copy the diff or modify the original report. Findings must cite an
 added or deleted line. Binary changes, excluded paths, and missing, oversized,
 or truncated hunks are listed as gaps; `partial` and `failed` exit with code 1.
