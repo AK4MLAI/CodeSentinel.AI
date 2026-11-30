@@ -7,7 +7,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from codesentinel.commit_analyzer.analysis.risk_assessor import RiskAssessor
 from codesentinel.commit_analyzer.classification.change_classifier import ChangeClassifier
 from codesentinel.commit_analyzer.models.commit_analysis import ChangeCategory, CommitAnalysis
 from codesentinel.commit_analyzer.models.diff_hunk import DiffHunk, DiffLineType
@@ -18,8 +17,11 @@ from codesentinel.llm.providers.ollama import ReviewModelError
 from codesentinel.reporting.evidence import (
     EvidenceFinding,
     EvidenceItem,
+    HunkEvidence,
     context_evidence,
     pack_evidence,
+    secret_path,
+    sensitive_text,
 )
 
 MAX_BATCH_BYTES = 9_000
@@ -45,7 +47,6 @@ _DB_SOURCE = re.compile(
     r"@(?:Transactional|Entity|Query)\b|\b(?:JdbcTemplate|EntityManager|"
     r"executeQuery|executeUpdate|select_for_update|FOR\s+UPDATE)\b)"
 )
-_PRIVATE_KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 _DIFF_PREFIX = {DiffLineType.ADDED: "+", DiffLineType.DELETED: "-", DiffLineType.CONTEXT: " "}
 
 PROMPT = """Review one changed hunk for database regressions. Use related hunks and CACRA context
@@ -85,16 +86,6 @@ class _Observations(BaseModel):
 
     findings: list[_Observation] = Field(max_length=5)
     limitation: str | None = Field(min_length=1, max_length=300)
-
-
-class HunkEvidence(BaseModel):
-    path: str
-    old_path: str | None
-    header: str
-    old_start: int
-    old_count: int
-    new_start: int
-    new_count: int
 
 
 class DatabaseFinding(_Observation):
@@ -137,20 +128,6 @@ def _db_path(path: str) -> bool:
     return parsed.suffix == ".sql" or bool(set(parsed.parts[:-1]) & _DB_DIRECTORIES)
 
 
-def _secret_path(path: str) -> bool:
-    parsed = PurePosixPath(path.lower())
-    return (
-        parsed.name == ".env"
-        or parsed.name.startswith(".env.")
-        or bool(set(parsed.parts) & RiskAssessor.SECRET_PATH_TERMS)
-        or parsed.suffix in RiskAssessor.SECRET_FILENAME_SUFFIXES
-    )
-
-
-def _sensitive(text: str) -> bool:
-    return bool(RiskAssessor.SECRET_VALUE_PATTERN.search(text) or _PRIVATE_KEY.search(text))
-
-
 def _sides(hunk: DiffHunk) -> tuple[str, str]:
     return (
         "\n".join(line.content for line in hunk.lines if line.line_type != DiffLineType.ADDED),
@@ -189,7 +166,7 @@ def _diffs(
         hunks = [(hunk, _sides(hunk)) for hunk in change.hunks]
         if not scoped and not any(_DB_SOURCE.search(side) for _, sides in hunks for side in sides):
             continue
-        if names & excluded_paths or any(map(_secret_path, names)):
+        if names & excluded_paths or any(map(secret_path, names)):
             _gap(report, "EXCLUDED_PATH", change.path, "Sensitive or excluded path omitted.")
             continue
         if (
@@ -223,20 +200,12 @@ def _diff(
     ):
         _gap(report, "NO_CHANGED_LINES", change.path, f"{ident} has no changed line coordinates.")
         return None
-    if any(map(_sensitive, sides)):
+    if any(map(sensitive_text, sides)):
         _gap(report, "SENSITIVE_EVIDENCE", change.path, f"{ident} may contain secret material.")
         return None
     return _Diff(
         ident,
-        HunkEvidence(
-            path=change.path,
-            old_path=change.old_path,
-            header=hunk.header,
-            old_start=hunk.old_start,
-            old_count=hunk.old_count,
-            new_start=hunk.new_start,
-            new_count=hunk.new_count,
-        ),
+        HunkEvidence.from_diff(change, hunk),
         "\n".join(f"{_DIFF_PREFIX[line.line_type]}{line.content}" for line in hunk.lines),
         frozenset(token.lower() for side in sides for token in _SQL_TABLE.findall(side)),
     )
@@ -255,7 +224,7 @@ def _supplement(
     items = []
     omitted = False
     for item in context_evidence(context, change, excluded_paths=excluded_paths):
-        if item[0] == "snippets" and _sensitive(str(item[2]["source"])):
+        if item[0] == "snippets" and sensitive_text(str(item[2]["source"])):
             omitted = True
         else:
             items.append(item)
@@ -293,10 +262,10 @@ def review_database(
             path
             for entry in context.changes
             for path in (entry.path, entry.old_path)
-            if path and _secret_path(path)
+            if path and secret_path(path)
         )
         excluded_paths |= frozenset(
-            item.location.path for item in context.snippets if _secret_path(item.location.path)
+            item.location.path for item in context.snippets if secret_path(item.location.path)
         )
     candidates = _diffs(analysis, context, report, excluded_paths)
     incomplete = bool(report.gaps)

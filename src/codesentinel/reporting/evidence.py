@@ -1,9 +1,14 @@
 import json
+import re
 from collections.abc import Iterable, Iterator
 from itertools import zip_longest
+from pathlib import PurePosixPath
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from codesentinel.commit_analyzer.analysis.risk_assessor import RiskAssessor
+from codesentinel.commit_analyzer.models.diff_hunk import DiffHunk
+from codesentinel.commit_analyzer.models.file_change import FileChange
 from codesentinel.context_resolver.models import (
     ChangedFile,
     ContextReport,
@@ -12,6 +17,7 @@ from codesentinel.context_resolver.models import (
 )
 
 EvidenceItem = tuple[str, str, dict[str, object]]
+_PRIVATE_KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 
 _BEHAVIOR_LINKS = {
     Relationship.CALLS,
@@ -29,6 +35,42 @@ class EvidenceFinding(BaseModel):
     explanation: str = Field(min_length=1, max_length=500)
     recommendation: str = Field(min_length=1, max_length=400)
     evidence_ids: list[str] = Field(min_length=1, max_length=6)
+
+
+class HunkEvidence(BaseModel):
+    path: str
+    old_path: str | None
+    header: str
+    old_start: int
+    old_count: int
+    new_start: int
+    new_count: int
+
+    @classmethod
+    def from_diff(cls, change: FileChange, hunk: DiffHunk) -> "HunkEvidence":
+        return cls(
+            path=change.path,
+            old_path=change.old_path,
+            header=hunk.header,
+            old_start=hunk.old_start,
+            old_count=hunk.old_count,
+            new_start=hunk.new_start,
+            new_count=hunk.new_count,
+        )
+
+
+def secret_path(path: str) -> bool:
+    parsed = PurePosixPath(path.lower())
+    return (
+        parsed.name == ".env"
+        or parsed.name.startswith(".env.")
+        or bool(set(parsed.parts) & RiskAssessor.SECRET_PATH_TERMS)
+        or parsed.suffix in RiskAssessor.SECRET_FILENAME_SUFFIXES
+    )
+
+
+def sensitive_text(text: str) -> bool:
+    return bool(RiskAssessor.SECRET_VALUE_PATTERN.search(text) or _PRIVATE_KEY.search(text))
 
 
 def _belongs_to(path: DependencyPath, change: ChangedFile) -> bool:

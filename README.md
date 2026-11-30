@@ -189,6 +189,30 @@ from the repository under review. Its JSON has `generated_on` (UTC date),
 `severity` (`CRITICAL`, `HIGH`, `MEDIUM`, or `LOW`). Maven package names use
 `group:artifact`.
 
+## Performance review
+
+The Performance Review Agent checks changed code and configuration for
+algorithmic complexity, database query costs, memory use, large collections,
+network calls, blocking operations, thread pools, and Kafka throughput.
+
+```powershell
+codesentinel performance .\original.json --context .\context.json --model YOUR_LOCAL_MODEL `
+    --trace .\logs\performance.jsonl | Set-Content -Encoding UTF8 performance.json
+```
+
+`--context` is optional and must cover the same base and target. The agent
+uses CACRA's local excerpts and dependency paths, even if CACRA's model
+call failed. It sends at most 24 requests to local Ollama, each containing
+one primary diff hunk and linked evidence within a 9,000 UTF-8 byte budget.
+Documentation-only changes are skipped. Use the same analyzer exclusions
+for both reports and keep optional traces local because they can contain source.
+
+Findings cite a changed line and explain when the extra cost matters, how to
+address it, and what to measure. This is static review: the agent does not
+run benchmarks, inspect query plans, or connect to a Kafka cluster. Missing
+evidence or failed model batches are reported as gaps. `partial` and `failed`
+exit with code 1 and still print JSON.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed

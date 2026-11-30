@@ -401,6 +401,78 @@ def review_commit_security(
         raise typer.Exit(1)
 
 
+@app.command("performance")
+def review_commit_performance(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    context_path: Annotated[
+        Path | None,
+        typer.Option("--context", help="Optional CACRA report for the same comparison."),
+    ] = None,
+    trace_path: Annotated[
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Review changed code and configuration for performance regressions."""
+    try:
+        import httpx
+    except ModuleNotFoundError as exc:
+        if exc.name != "httpx":
+            raise
+        typer.echo("Error: Install review support with pip install -e '.[llm]'.", err=True)
+        raise typer.Exit(1) from None
+
+    from codesentinel.context_resolver.models import ContextReport
+    from codesentinel.llm.providers.ollama import request_review
+    from codesentinel.performance_review import review_performance
+
+    try:
+        analysis = CommitAnalysis.model_validate_json(report.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeError, ValidationError):
+        typer.echo("Error: Expected a readable Commit Analyzer JSON report.", err=True)
+        raise typer.Exit(1) from None
+
+    context = None
+    if context_path is not None:
+        try:
+            context = ContextReport.model_validate_json(
+                context_path.read_text(encoding="utf-8-sig"),
+            )
+        except (OSError, UnicodeError, ValidationError):
+            typer.echo("Error: Expected a readable CACRA context JSON report.", err=True)
+            raise typer.Exit(1) from None
+
+    model = _local_model(model)
+    try:
+        with ExitStack() as stack:
+            trace = _open_trace(stack, trace_path)
+            client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
+            result = review_performance(
+                analysis,
+                lambda prompt, payload, schema: request_review(
+                    client,
+                    model,
+                    prompt,
+                    payload,
+                    schema,
+                    trace=trace,
+                ),
+                context=context,
+            )
+    except CodeSentinelError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from None
+    except OSError as exc:
+        if trace_path is None:
+            raise
+        typer.echo(f"Error: Unable to write performance trace: {exc}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(result.model_dump_json(indent=2))
+    if result.status in {"partial", "failed"}:
+        raise typer.Exit(1)
+
+
 def _local_model(model: str) -> str:
     model = model.strip()
     if not model or model.lower().endswith("-cloud") or ":cloud" in model.lower():
