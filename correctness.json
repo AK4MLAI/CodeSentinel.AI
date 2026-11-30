@@ -1,0 +1,186 @@
+﻿{
+  "commit": "7fc1c35da3a16e728595153ac3193c73844d1155",
+  "base_commit": "19b6d6a8dccc9f2c6b4e7568b437478ba38ac7b2",
+  "status": "partial",
+  "reviewed_hunks": 24,
+  "findings": [
+    {
+      "side": "target",
+      "line": 26,
+      "title": "Missing error handling",
+      "explanation": "The method `retryFailedBatchSubmissions` does not handle potential errors that may occur during the retry process. For example, if the retry scheduler fails to retry any batch submissions, the method should return an appropriate error response instead of a success response.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java"
+    },
+    {
+      "side": "target",
+      "line": 27,
+      "title": "Potential integer overflow",
+      "explanation": "The variable `submittedCount` is of type `int`, which has a limited range. If the number of submitted batches exceeds the maximum value that can be represented by an `int`, an integer overflow will occur. This could lead to incorrect results or even crashes.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java"
+    },
+    {
+      "side": "target",
+      "line": 28,
+      "title": "Lack of data validation",
+      "explanation": "The method `retryFailedBatchSubmissions` does not validate the input data before processing it. If the input data is invalid, the method may produce incorrect results or even crashes.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java"
+    },
+    {
+      "side": "target",
+      "line": 60,
+      "title": "Missing Column in Update Statement",
+      "explanation": "The update statement now includes a new column `UPDATED_TIMESTAMP` which was not present in the original statement. This could lead to an error if the column does not exist in the database, or if the database does not support the `SYSTIMESTAMP` function for this column.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepository.java"
+    },
+    {
+      "side": "target",
+      "line": 181,
+      "title": "New configuration property without default value",
+      "explanation": "The new property 'retry.enabled' is added without a default value. This could lead to unexpected behavior if the environment variable 'BATCH_SUBMISSION_RETRY_ENABLED' is not set.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "side": "target",
+      "line": 182,
+      "title": "New configuration property without default value",
+      "explanation": "The new property 'retry.cron' is added without a default value. This could lead to unexpected behavior if the environment variable 'BATCH_SUBMISSION_RETRY_CRON' is not set.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "side": "target",
+      "line": 183,
+      "title": "New configuration property without default value",
+      "explanation": "The new property 'retry.zone' is added without a default value. This could lead to unexpected behavior if the environment variable 'BATCH_SUBMISSION_RETRY_ZONE' is not set.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "side": "target",
+      "line": 184,
+      "title": "New configuration property without default value",
+      "explanation": "The new property 'retry.max-attempts' is added without a default value. This could lead to unexpected behavior if the environment variable 'BATCH_SUBMISSION_RETRY_MAX_ATTEMPTS' is not set.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "side": "target",
+      "line": 185,
+      "title": "New configuration property without default value",
+      "explanation": "The new property 'retry.max-candidates-per-run' is added without a default value. This could lead to unexpected behavior if the environment variable 'BATCH_SUBMISSION_RETRY_MAX_CANDIDATES_PER_RUN' is not set.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "side": "target",
+      "line": 186,
+      "title": "New configuration property without default value",
+      "explanation": "The new property 'retry.lock-ttl-minutes' is added without a default value. This could lead to unexpected behavior if the environment variable 'BATCH_SUBMISSION_RETRY_LOCK_TTL_MINUTES' is not set.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "side": "target",
+      "line": 187,
+      "title": "New configuration property without default value",
+      "explanation": "The new property 'retry.shed-lock-enabled' is added without a default value. This could lead to unexpected behavior if the environment variable 'BATCH_SUBMISSION_RETRY_SHED_LOCK_ENABLED' is not set.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "side": "target",
+      "line": 188,
+      "title": "New configuration property without default value",
+      "explanation": "The new property 'retry.shed-lock-at-most-for' is added without a default value. This could lead to unexpected behavior if the environment variable 'BATCH_SUBMISSION_RETRY_SHED_LOCK_AT_MOST_FOR' is not set.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "side": "target",
+      "line": 52,
+      "title": "Unnecessary Mocking",
+      "explanation": "The method `retryFailedBatchSubmissions` is mocked to return a value, but there is no evidence that this mocking affects the behavior of the test. This could be a mistake or an oversight.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionControllerTest.java"
+    },
+    {
+      "side": "target",
+      "line": 54,
+      "title": "Potential Test Flakiness",
+      "explanation": "The test performs a POST request to `/batchSubmission/retry` and expects a status of `isOk()`. However, there is no guarantee that the server will always return `isOk()` for this endpoint. This could lead to flaky tests if the server's behavior changes.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionControllerTest.java"
+    },
+    {
+      "side": "target",
+      "line": 56,
+      "title": "Incorrect JSON Path",
+      "explanation": "The JSON path `\"$.submittedCount\"` is used to verify the response. However, there is no evidence that the response contains a field named `submittedCount`. This could lead to a test failure if the response structure changes.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionControllerTest.java"
+    },
+    {
+      "side": "target",
+      "line": 25,
+      "title": "Redundant import statement",
+      "explanation": "The import statement for `JdbcTemplate` is redundant as it is already imported by the `org.springframework.jdbc.core` package.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "side": "target",
+      "line": 29,
+      "title": "Redundant SQL statement",
+      "explanation": "The SQL statement to drop the `BATCH_PROCESSING_STATUS` table is redundant as it is already dropped in the previous line.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "side": "target",
+      "line": 33,
+      "title": "SQL statement formatting",
+      "explanation": "The SQL statement is not properly formatted. It should be a single string without line breaks.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "side": "target",
+      "line": 33,
+      "title": "SQL statement syntax error",
+      "explanation": "The SQL statement is missing a closing quote at the end.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "side": "target",
+      "line": 92,
+      "title": "Potential SQL Injection",
+      "explanation": "The SQL query is constructed using string concatenation, which can lead to SQL injection if the input parameters are not properly sanitized. This could be exploited if an attacker can control any of the parameters being passed to the query.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "side": "target",
+      "line": 93,
+      "title": "Hardcoded Batch ID",
+      "explanation": "The batch ID is hardcoded in the test. This makes the test less flexible and harder to maintain. If the batch ID changes, the test will need to be updated.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "side": "target",
+      "line": 94,
+      "title": "Hardcoded Batch Delivery Status",
+      "explanation": "The batch delivery status is hardcoded in the test. Similar to the batch ID, this makes the test less flexible and harder to maintain. If the delivery status changes, the test will need to be updated.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "side": "target",
+      "line": 95,
+      "title": "Hardcoded Timestamp",
+      "explanation": "The timestamp is hardcoded in the test. This makes the test less flexible and harder to maintain. If the timestamp changes, the test will need to be updated.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    }
+  ],
+  "gaps": [
+    {
+      "path": ".env",
+      "hunk": null,
+      "reason": "Excluded by the Commit Analyzer."
+    },
+    {
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/jdbc/JdbcBatchSubmissionRetryRepository.java",
+      "hunk": "@@ -0,0 +1,148 @@",
+      "reason": "Hunk exceeds the review input size limit."
+    },
+    {
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/JdbcBatchSubmissionRetryRepositoryTest.java",
+      "hunk": "@@ -0,0 +1,122 @@",
+      "reason": "Hunk exceeds the review input size limit."
+    }
+  ]
+}

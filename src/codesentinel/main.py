@@ -1,3 +1,4 @@
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Annotated
 
@@ -69,6 +70,61 @@ def _analyze_revision(analyzer: CommitAnalyzer, revision: str) -> CommitAnalysis
         raise ValueError("Commit ranges must use the form BASE..TARGET.")
 
     return analyzer.analyze_range(base_revision, target_revision)
+
+
+@app.command("review")
+def review_commit(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    trace_path: Annotated[
+        Path | None, typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Review the supplied commit diff for correctness and print JSON."""
+    try:
+        import httpx
+    except ModuleNotFoundError as exc:
+        if exc.name != "httpx":
+            raise
+        typer.echo("Error: Install review support with pip install -e '.[llm]'.", err=True)
+        raise typer.Exit(1) from None
+
+    from pydantic import ValidationError
+
+    from codesentinel.correctness_review import ReviewStatus, review_changes
+    from codesentinel.llm.providers.ollama import request_review
+
+    try:
+        analysis = CommitAnalysis.model_validate_json(report.read_bytes())
+    except (OSError, ValidationError):
+        typer.echo("Error: Expected a readable Commit Analyzer JSON report.", err=True)
+        raise typer.Exit(1) from None
+
+    if not model.strip() or model.endswith("-cloud") or ":cloud" in model:
+        typer.echo("Error: Select a locally installed, non-cloud Ollama model.", err=True)
+        raise typer.Exit(1)
+
+    try:
+        with ExitStack() as stack:
+            trace = None
+            if trace_path is not None:
+                trace_path.parent.mkdir(parents=True, exist_ok=True)
+                trace = stack.enter_context(trace_path.open("x", encoding="utf-8"))
+            client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
+            result = review_changes(
+                analysis, lambda prompt, payload, schema: request_review(
+                    client, model, prompt, payload, schema, trace=trace,
+                ),
+            )
+    except FileExistsError:
+        typer.echo("Error: The trace path already exists. Choose a new file.", err=True)
+        raise typer.Exit(1) from None
+    except OSError as exc:
+        typer.echo(f"Error: Unable to write review trace: {exc}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(result.model_dump_json(indent=2))
+    if result.status in {ReviewStatus.PARTIAL, ReviewStatus.FAILED}:
+        raise typer.Exit(1)
 
 
 def _resolve_output_path(output: str, analysis: CommitAnalysis) -> Path:
