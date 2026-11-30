@@ -6,6 +6,7 @@ from codesentinel.context_resolver.models import ContextReport
 from codesentinel.reporting.anchored_review import (
     HUNK_INSTRUCTIONS,
     HunkFinding,
+    HunkObservation,
     HunkObservations,
     HunkReviewReport,
     review_hunks,
@@ -49,7 +50,7 @@ class PerformanceCategory(StrEnum):
 
 
 PerformanceFinding = HunkFinding[PerformanceCategory]
-PerformanceReport = HunkReviewReport[PerformanceCategory]
+PerformanceReport = HunkReviewReport[PerformanceFinding]
 
 
 def review_performance(
@@ -66,7 +67,8 @@ def review_performance(
             commit=analysis.target_commit.sha,
             base_commit=analysis.base_commit.sha if analysis.base_commit else None,
         ),
-        observations=HunkObservations[PerformanceCategory],
+        observations=HunkObservations[HunkObservation[PerformanceCategory]],
+        finding_model=PerformanceFinding,
         prompt=PROMPT,
         specialist="performance",
     )

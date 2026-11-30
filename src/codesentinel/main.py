@@ -435,12 +435,29 @@ def review_commit_concurrency(
     _review_anchored_command(report, model, context_path, trace_path, "concurrency")
 
 
+@app.command("error-handling")
+def review_commit_error_handling(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    context_path: Annotated[
+        Path | None,
+        typer.Option("--context", help="Optional CACRA report for the same comparison."),
+    ] = None,
+    trace_path: Annotated[
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Review changed failure paths and error-handling contracts."""
+    _review_anchored_command(report, model, context_path, trace_path, "error-handling")
+
+
 def _review_anchored_command(
     report: Path,
     model: str,
     context_path: Path | None,
     trace_path: Path | None,
-    specialist: Literal["performance", "concurrency"],
+    specialist: Literal["performance", "concurrency", "error-handling"],
 ) -> None:
     try:
         import httpx
@@ -452,6 +469,7 @@ def _review_anchored_command(
 
     from codesentinel.concurrency_review import review_concurrency
     from codesentinel.context_resolver.models import ContextReport
+    from codesentinel.error_handling_review import review_error_handling
     from codesentinel.llm.providers.ollama import request_review
     from codesentinel.performance_review import review_performance
 
@@ -472,7 +490,11 @@ def _review_anchored_command(
             raise typer.Exit(1) from None
 
     model = _local_model(model)
-    review = review_concurrency if specialist == "concurrency" else review_performance
+    review = {
+        "concurrency": review_concurrency,
+        "error-handling": review_error_handling,
+        "performance": review_performance,
+    }[specialist]
     try:
         with ExitStack() as stack:
             trace = _open_trace(stack, trace_path)

@@ -101,6 +101,7 @@ def context_evidence(
     change: ChangedFile,
     *,
     excluded_paths: frozenset[str] = frozenset(),
+    prioritize_tests: bool = False,
 ) -> Iterator[EvidenceItem]:
     paths = sorted(
         (
@@ -114,6 +115,7 @@ def context_evidence(
             )
         ),
         key=lambda path: (
+            prioritize_tests and not path.related.is_test,
             not any(step.relationship in _BEHAVIOR_LINKS for step in path.steps),
             path.root.is_test,
             len(path.steps),
@@ -132,7 +134,17 @@ def context_evidence(
             default=len(paths),
         )
     )
-    path_items = (("dependency_paths", path.id, _path_item(path)) for path in paths)
+    path_items = (
+        (
+            "dependency_paths",
+            path.id,
+            {
+                **_path_item(path),
+                **({"related_is_test": path.related.is_test} if prioritize_tests else {}),
+            },
+        )
+        for path in paths
+    )
     snippet_items = (
         ("snippets", snippet.id, snippet.model_dump(mode="json", exclude={"evidence_ids"}))
         for snippet in snippets

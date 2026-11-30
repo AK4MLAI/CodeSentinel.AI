@@ -36,33 +36,39 @@ Use an empty findings array if nothing is supported;
 set limitation to null unless missing evidence blocks assessment of a specific concern."""
 
 
-class _Observation(EvidenceFinding, Generic[_Category]):
+class HunkObservation(EvidenceFinding, Generic[_Category]):
     category: _Category
     side: Side
     line: int = Field(strict=True, gt=0)
     verification: str = Field(min_length=1, max_length=300)
 
 
-class HunkObservations(BaseModel, Generic[_Category]):
+_ObservationType = TypeVar("_ObservationType", bound=HunkObservation)
+
+
+class HunkObservations(BaseModel, Generic[_ObservationType]):
     model_config = ConfigDict(extra="forbid")
 
-    findings: list[_Observation[_Category]] = Field(max_length=5)
+    findings: list[_ObservationType] = Field(max_length=5)
     limitation: str | None = Field(min_length=1, max_length=300)
 
 
-class HunkFinding(_Observation[_Category], Generic[_Category]):
+class HunkFinding(HunkObservation[_Category], Generic[_Category]):
     path: str
     hunk_id: str
 
 
-class HunkReviewReport(BaseModel, Generic[_Category]):
+_FindingType = TypeVar("_FindingType", bound=HunkFinding)
+
+
+class HunkReviewReport(BaseModel, Generic[_FindingType]):
     schema_version: Literal["1.0"] = "1.0"
     commit: str
     base_commit: str | None
     status: Literal["complete", "partial", "failed", "skipped"] = "skipped"
     reviewed_hunk_ids: list[str] = Field(default_factory=list)
     hunk_evidence: dict[str, HunkEvidence] = Field(default_factory=dict)
-    findings: list[HunkFinding[_Category]] = Field(default_factory=list)
+    findings: list[_FindingType] = Field(default_factory=list)
     gaps: list[ContextGap] = Field(default_factory=list)
 
 
@@ -130,12 +136,14 @@ def review_hunks(
     review: Callable[[str, str, dict[str, object]], str],
     *,
     context: ContextReport | None,
-    report: HunkReviewReport[_Category],
-    observations: type[HunkObservations[_Category]],
+    report: HunkReviewReport[_FindingType],
+    observations: type[HunkObservations[_ObservationType]],
+    finding_model: type[_FindingType],
     prompt: str,
     specialist: str,
     separate_snapshots: bool = False,
-) -> HunkReviewReport[_Category]:
+    prioritize_tests: bool = False,
+) -> HunkReviewReport[_FindingType]:
     if context and (context.commit, context.base_commit) != (report.commit, report.base_commit):
         raise CodeSentinelError(
             "CACRA and Commit Analyzer reports must describe the same comparison."
@@ -186,7 +194,12 @@ def review_hunks(
         context_omitted = False
         context_change = by_path.get(path)
         if context is not None and context_change is not None:
-            for item in context_evidence(context, context_change, excluded_paths=excluded):
+            for item in context_evidence(
+                context,
+                context_change,
+                excluded_paths=excluded,
+                prioritize_tests=prioritize_tests,
+            ):
                 group, _, data = item
                 if group == "snippets" and sensitive_text(str(data["source"])):
                     context_omitted = True
@@ -233,6 +246,7 @@ def review_hunks(
                 report,
                 partial(review, prompt, payload, schema),
                 observations,
+                finding_model,
                 specialist,
                 ident,
                 anchor,
@@ -246,14 +260,15 @@ def review_hunks(
     return report
 
 
-def _gap(report: HunkReviewReport[_Category], code: str, path: str, message: str) -> None:
+def _gap(report: HunkReviewReport[_FindingType], code: str, path: str, message: str) -> None:
     report.gaps.append(ContextGap(code=code, path=path, message=message))
 
 
 def _review_hunk(
-    report: HunkReviewReport[_Category],
+    report: HunkReviewReport[_FindingType],
     request: Callable[[], str],
-    observations: type[HunkObservations[_Category]],
+    observations: type[HunkObservations[_ObservationType]],
+    finding_model: type[_FindingType],
     specialist: str,
     ident: str,
     anchor: HunkEvidence,
@@ -273,7 +288,7 @@ def _review_hunk(
     if result.limitation:
         _gap(report, "REVIEW_LIMITATION", path, f"{ident}: {result.limitation}")
     invalid = False
-    seen: set[tuple[_Category, Side, int, str]] = set()
+    seen: set[tuple[StrEnum, Side, int, str]] = set()
     for item in result.findings:
         cited = set(item.evidence_ids)
         if ident not in cited or cited - ids or (item.side, item.line) not in anchors:
@@ -283,10 +298,12 @@ def _review_hunk(
         if key not in seen:
             seen.add(key)
             report.findings.append(
-                HunkFinding[_Category](
-                    path=(anchor.old_path or path) if item.side == "base" else path,
-                    hunk_id=ident,
-                    **item.model_dump(),
+                finding_model.model_validate(
+                    {
+                        **item.model_dump(),
+                        "path": (anchor.old_path or path) if item.side == "base" else path,
+                        "hunk_id": ident,
+                    }
                 )
             )
     if invalid:

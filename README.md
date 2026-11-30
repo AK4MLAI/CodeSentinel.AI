@@ -238,6 +238,32 @@ or a database, or assume runtime isolation or delivery guarantees. Missing
 evidence or failed batches are gaps. `partial` and `failed` exit with code 1
 and still print JSON.
 
+## Error handling review
+
+The Error Handling Review Agent checks changed failure paths for inappropriate
+or swallowed exceptions, lost causes, misleading error responses, missed
+cleanup, retry and recovery errors, inconsistent transaction state, and
+diagnostic or error-contract regressions. It reviews failure behavior, not
+general correctness.
+
+```powershell
+codesentinel error-handling .\original.json --context .\context.json --model YOUR_LOCAL_MODEL `
+    --trace .\logs\error-handling.jsonl | Set-Content -Encoding UTF8 error-handling.json
+```
+
+`--context` is optional and must cover the same base and target. The agent
+uses linked callers, callees, and test excerpts as evidence, even if CACRA's
+model call failed. Missing tests alone are not a finding. Up to 24 local model
+requests each send one changed hunk and relevant evidence, with a 9,000 UTF-8
+byte cap per request. Use the same analyzer exclusions for both reports and
+keep traces local because they can contain source.
+
+Findings cite changed lines and include the triggering failure, likely impact,
+severity, confidence, recommended fix, and a verification scenario. These
+are static findings, not reproduced defects. Missing evidence is reported
+in `gaps`, not as a finding. `partial` and `failed` exit with code 1 and still
+print JSON.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed

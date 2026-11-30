@@ -6,6 +6,7 @@ from codesentinel.context_resolver.models import ContextReport
 from codesentinel.reporting.anchored_review import (
     HUNK_INSTRUCTIONS,
     HunkFinding,
+    HunkObservation,
     HunkObservations,
     HunkReviewReport,
     review_hunks,
@@ -53,7 +54,7 @@ class ConcurrencyCategory(StrEnum):
 
 
 ConcurrencyFinding = HunkFinding[ConcurrencyCategory]
-ConcurrencyReport = HunkReviewReport[ConcurrencyCategory]
+ConcurrencyReport = HunkReviewReport[ConcurrencyFinding]
 
 
 def review_concurrency(
@@ -70,7 +71,8 @@ def review_concurrency(
             commit=analysis.target_commit.sha,
             base_commit=analysis.base_commit.sha if analysis.base_commit else None,
         ),
-        observations=HunkObservations[ConcurrencyCategory],
+        observations=HunkObservations[HunkObservation[ConcurrencyCategory]],
+        finding_model=ConcurrencyFinding,
         prompt=PROMPT,
         specialist="concurrency",
         separate_snapshots=True,
