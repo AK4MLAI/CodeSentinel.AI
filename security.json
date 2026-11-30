@@ -1,0 +1,533 @@
+﻿{
+  "schema_version": "1.0",
+  "commit": "7fc1c35da3a16e728595153ac3193c73844d1155",
+  "base_commit": "19b6d6a8dccc9f2c6b4e7568b437478ba38ac7b2",
+  "status": "partial",
+  "reviewed_hunks": 16,
+  "checked_dependency_files": 0,
+  "findings": [
+    {
+      "category": "serialization",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/api/dto/BatchSubmissionRetryResponse.java",
+      "side": "target",
+      "line": 3,
+      "remediation": "Serialize only explicitly allowed response fields."
+    },
+    {
+      "category": "injection",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/ShedLockConfiguration.java",
+      "side": "target",
+      "line": 15,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/ShedLockConfiguration.java",
+      "side": "target",
+      "line": 15,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/ShedLockConfiguration.java",
+      "side": "target",
+      "line": 16,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/ShedLockConfiguration.java",
+      "side": "target",
+      "line": 17,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/ShedLockConfiguration.java",
+      "side": "target",
+      "line": 18,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/ShedLockConfiguration.java",
+      "side": "target",
+      "line": 19,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java",
+      "side": "target",
+      "line": 25,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java",
+      "side": "target",
+      "line": 26,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java",
+      "side": "target",
+      "line": 27,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java",
+      "side": "target",
+      "line": 28,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java",
+      "side": "target",
+      "line": 1,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "authentication",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java",
+      "side": "target",
+      "line": 1,
+      "remediation": "Require verified identity at the protected entry point."
+    },
+    {
+      "category": "authorization",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java",
+      "side": "target",
+      "line": 1,
+      "remediation": "Enforce access checks for the action and specific resource."
+    },
+    {
+      "category": "secrets",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java",
+      "side": "target",
+      "line": 1,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "serialization",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java",
+      "side": "target",
+      "line": 1,
+      "remediation": "Serialize only explicitly allowed response fields."
+    },
+    {
+      "category": "deserialization",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java",
+      "side": "target",
+      "line": 1,
+      "remediation": "Use a bounded, typed data format and validate its schema."
+    },
+    {
+      "category": "ssrf",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java",
+      "side": "target",
+      "line": 1,
+      "remediation": "Restrict outbound destinations and enforce the policy on redirects."
+    },
+    {
+      "category": "path_traversal",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java",
+      "side": "target",
+      "line": 1,
+      "remediation": "Constrain file operations to the intended canonical root."
+    },
+    {
+      "category": "injection",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepository.java",
+      "side": "target",
+      "line": 60,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java",
+      "side": "target",
+      "line": 7,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java",
+      "side": "target",
+      "line": 10,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java",
+      "side": "target",
+      "line": 13,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java",
+      "side": "target",
+      "line": 17,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "LOW",
+      "source": "model",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java",
+      "side": "target",
+      "line": 18,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionControllerTest.java",
+      "side": "target",
+      "line": 54,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "path_traversal",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionControllerTest.java",
+      "side": "target",
+      "line": 54,
+      "remediation": "Constrain file operations to the intended canonical root."
+    },
+    {
+      "category": "injection",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 91,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 120,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 121,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 122,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 123,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 124,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 125,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 126,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "injection",
+      "severity": "MEDIUM",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java",
+      "side": "target",
+      "line": 127,
+      "remediation": "Use parameterized APIs and keep input separate from commands."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java",
+      "side": "target",
+      "line": 15,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java",
+      "side": "target",
+      "line": 17,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java",
+      "side": "target",
+      "line": 19,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java",
+      "side": "target",
+      "line": 21,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java",
+      "side": "target",
+      "line": 23,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java",
+      "side": "target",
+      "line": 25,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java",
+      "side": "target",
+      "line": 27,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    },
+    {
+      "category": "secrets",
+      "severity": "HIGH",
+      "source": "model",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java",
+      "side": "target",
+      "line": 29,
+      "remediation": "Remove the credential, rotate it, and use managed secret storage."
+    }
+  ],
+  "gaps": [
+    {
+      "code": "EXCLUDED_PATH",
+      "message": "The Commit Analyzer excluded this path.",
+      "path": "[omitted path]"
+    },
+    {
+      "code": "DEPENDENCY_VERSIONS_UNRESOLVED",
+      "message": "This manifest does not supply supported, resolved versions.",
+      "path": "build.gradle.kts"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/EinvBatchServiceApplication.java"
+    },
+    {
+      "code": "INVALID_FINDING_EVIDENCE",
+      "message": "Finding lacked valid changed-line evidence.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/EinvBatchServiceApplication.java"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/api/dto/BatchSubmissionRetryResponse.java"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/BatchSubmissionRetryProperties.java"
+    },
+    {
+      "code": "INVALID_FINDING_EVIDENCE",
+      "message": "Finding lacked valid changed-line evidence.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/BatchSubmissionRetryProperties.java"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/ShedLockConfiguration.java"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepository.java"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java"
+    },
+    {
+      "code": "REVIEW_INPUT_BUDGET",
+      "message": "A hunk exceeded the request byte limit.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/jdbc/JdbcBatchSubmissionRetryRepository.java"
+    },
+    {
+      "code": "REVIEW_INPUT_BUDGET",
+      "message": "A hunk exceeded the request byte limit.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/service/BatchSubmissionRetryScheduler.java"
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Only recognized source-code formats are supplied to the model.",
+      "path": "src/main/resources/application.yml"
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Only recognized source-code formats are supplied to the model.",
+      "path": "src/main/resources/db/changelog/changes/012-batch-submission-retry-status.sql"
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Only recognized source-code formats are supplied to the model.",
+      "path": "src/main/resources/db/queries.properties"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionControllerTest.java"
+    },
+    {
+      "code": "INVALID_FINDING_EVIDENCE",
+      "message": "Finding lacked valid changed-line evidence.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionControllerTest.java"
+    },
+    {
+      "code": "REVIEW_LIMITATION",
+      "message": "A control requires evidence outside this hunk.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "code": "INVALID_FINDING_EVIDENCE",
+      "message": "Finding lacked valid changed-line evidence.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "code": "SENSITIVE_EVIDENCE",
+      "message": "A hunk was omitted to avoid disclosure.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "code": "REVIEW_INPUT_BUDGET",
+      "message": "A hunk exceeded the request byte limit.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/JdbcBatchSubmissionRetryRepositoryTest.java"
+    },
+    {
+      "code": "REVIEW_INPUT_BUDGET",
+      "message": "A hunk exceeded the request byte limit.",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/service/BatchSubmissionRetrySchedulerTest.java"
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Only recognized source-code formats are supplied to the model.",
+      "path": "src/test/resources/application-test.yml"
+    }
+  ]
+}

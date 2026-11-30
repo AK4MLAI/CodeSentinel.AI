@@ -332,6 +332,75 @@ def review_commit_database(
         raise typer.Exit(1)
 
 
+@app.command("security")
+def review_commit_security(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    advisories_path: Annotated[
+        Path | None,
+        typer.Option("--advisories", help="Trusted local advisory snapshot JSON."),
+    ] = None,
+    trace_path: Annotated[
+        Path | None,
+        typer.Option("--trace", help="New metadata-only trace file (no source)."),
+    ] = None,
+) -> None:
+    """Review security controls and check changed dependency versions offline."""
+    try:
+        import httpx
+    except ModuleNotFoundError as exc:
+        if exc.name != "httpx":
+            raise
+        typer.echo("Error: Install review support with pip install -e '.[llm]'.", err=True)
+        raise typer.Exit(1) from None
+
+    from codesentinel.llm.providers.ollama import request_review
+    from codesentinel.security_dependencies import AdvisorySnapshot
+    from codesentinel.security_review import review_security
+
+    try:
+        analysis = CommitAnalysis.model_validate_json(report.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeError, ValidationError):
+        typer.echo("Error: Expected a readable Commit Analyzer JSON report.", err=True)
+        raise typer.Exit(1) from None
+
+    snapshot = None
+    if advisories_path is not None:
+        try:
+            snapshot = AdvisorySnapshot.model_validate_json(
+                advisories_path.read_text(encoding="utf-8-sig"),
+            )
+        except (OSError, UnicodeError, ValidationError):
+            typer.echo("Error: Expected a readable local advisory snapshot JSON.", err=True)
+            raise typer.Exit(1) from None
+
+    model = _local_model(model)
+    try:
+        with ExitStack() as stack:
+            trace = _open_trace(stack, trace_path)
+            client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
+            result = review_security(
+                analysis,
+                lambda prompt, payload, schema: request_review(
+                    client,
+                    model,
+                    prompt,
+                    payload,
+                    schema,
+                ),
+                advisories=snapshot,
+                trace=trace,
+            )
+    except OSError as exc:
+        if trace_path is None:
+            raise
+        typer.echo(f"Error: Unable to write security trace: {exc}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(result.model_dump_json(indent=2, exclude_none=True))
+    if result.status in {"partial", "failed"}:
+        raise typer.Exit(1)
+
+
 def _local_model(model: str) -> str:
     model = model.strip()
     if not model or model.lower().endswith("-cloud") or ":cloud" in model.lower():

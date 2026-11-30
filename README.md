@@ -150,6 +150,45 @@ evidence and failed batches are gaps; `partial` and `failed` exit with code 1
 and still print JSON. The agent does not connect to a database, run migrations,
 or verify query plans. Keep optional traces local: they can contain source excerpts.
 
+## Security review
+
+The Security Review Agent checks changed code for injection, authentication,
+authorization, secrets, PII exposure, unsafe logging, serialization,
+deserialization, SSRF, and path traversal. Run it on a Commit Analyzer report:
+
+```powershell
+codesentinel security .\original.json --model YOUR_LOCAL_MODEL `
+    --trace .\logs\security.jsonl | Set-Content -Encoding UTF8 security.json
+```
+
+It sends up to 24 redacted diff hunks to a local Ollama model, capped at 8,000
+UTF-8 bytes per evidence payload. Paths, file blobs, and non-source formats are
+not sent. Known secret patterns are checked locally. Literals and common sensitive patterns are masked,
+and uncertain hunks are omitted. Masking is best-effort: use analyzer exclusions
+for secret-bearing paths and private data, and keep Ollama cloud features disabled
+(`OLLAMA_NO_CLOUD=1`). Unlike the other review traces, the security trace records
+only batch sizes and outcomes, not prompts or raw responses.
+
+Findings identify the affected control, the changed line, and a standard
+remediation. The model cannot emit free-text findings. The agent does not run
+code, send test payloads, or connect to a target. Coverage gaps are listed in
+the report; `partial` and `failed` exit with code 1. An empty findings list is
+not a security assurance.
+
+### Dependency advisories
+
+Add `--advisories` to compare newly introduced exact versions from pinned
+requirements files, npm package lockfiles with `packages` entries, and Gradle
+lockfiles against an operator-managed local advisory snapshot. The agent does
+not fetch advisories, resolve version ranges, or infer vulnerabilities from
+version changes. Missing, stale, and unsupported coverage is reported as a gap.
+Supply an up-to-date snapshot (at most 30 days old) from a trusted source, not
+from the repository under review. Its JSON has `generated_on` (UTC date),
+`ecosystems` (`PyPI`, `npm`, or `Maven`), and `advisories`. Each advisory has
+`id`, `ecosystem`, `package`, an explicit `affected_versions` list, and
+`severity` (`CRITICAL`, `HIGH`, `MEDIUM`, or `LOW`). Maven package names use
+`group:artifact`.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed
