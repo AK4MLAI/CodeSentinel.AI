@@ -125,6 +125,31 @@ still print the report. An empty findings list does not prove that the
 architecture is sound. Tracing is optional; keep traces local because they
 can contain source excerpts.
 
+## Database review
+
+The Database Review Agent checks changed SQL, migrations, and database-related
+application code for indexes, constraints, N+1 queries, transaction boundaries,
+locking, query performance, pagination, schema compatibility, and migration
+safety. It uses the Commit Analyzer report so it can review SQL and changelogs
+even when CACRA cannot parse them. The optional CACRA report must cover the same
+base and target and can add related call paths and source excerpts; its own model
+call does not need to succeed. Use the same analyzer exclusions for both reports.
+
+```powershell
+codesentinel database .\original.json --context .\context.json --model YOUR_LOCAL_MODEL `
+    --trace .\logs\database.jsonl | Set-Content -Encoding UTF8 database.json
+```
+
+The agent makes up to 24 bounded requests to local Ollama. Each contains one
+primary diff hunk and, when available, supporting hunks that name the same SQL
+table and linked CACRA evidence. The evidence payload is capped at 9,000 UTF-8 bytes.
+Findings cite the primary hunk and can cite other supplied evidence. Hunk IDs
+resolve to paths and base/target line ranges in `hunk_evidence`; supplemental
+snippet and dependency IDs resolve in the CACRA report. Missing or omitted
+evidence and failed batches are gaps; `partial` and `failed` exit with code 1
+and still print JSON. The agent does not connect to a database, run migrations,
+or verify query plans. Keep optional traces local: they can contain source excerpts.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed
