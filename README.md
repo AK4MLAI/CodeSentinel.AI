@@ -213,6 +213,31 @@ run benchmarks, inspect query plans, or connect to a Kafka cluster. Missing
 evidence or failed model batches are reported as gaps. `partial` and `failed`
 exit with code 1 and still print JSON.
 
+## Concurrency review
+
+The Concurrency Review Agent checks race conditions, transactions, locking,
+thread safety, idempotency, duplicate processing, optimistic locking,
+distributed concurrency, Kafka processing, and database isolation.
+
+```powershell
+codesentinel concurrency .\original.json --context .\context.json --model YOUR_LOCAL_MODEL `
+    --trace .\logs\concurrency.jsonl | Set-Content -Encoding UTF8 concurrency.json
+```
+
+`--context` is optional and must cover the same base and target. The agent
+uses CACRA's local evidence even if CACRA's model call failed. Each local
+Ollama request contains separate base and target excerpts for one changed
+hunk plus linked evidence, capped at
+9,000 UTF-8 bytes and 24 requests per run. Use the same analyzer exclusions
+for both reports; optional traces can contain source.
+
+Findings cite a changed line and explain the shared state, interleaving or
+failure window, observable consequence, suggested fix, and how to verify it.
+This is static review; it does not execute concurrent tests, connect to Kafka
+or a database, or assume runtime isolation or delivery guarantees. Missing
+evidence or failed batches are gaps. `partial` and `failed` exit with code 1
+and still print JSON.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed

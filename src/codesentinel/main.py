@@ -1,6 +1,6 @@
 from contextlib import ExitStack
 from pathlib import Path
-from typing import Annotated, TextIO
+from typing import Annotated, Literal, TextIO
 
 import typer
 from pydantic import ValidationError
@@ -415,6 +415,33 @@ def review_commit_performance(
     ] = None,
 ) -> None:
     """Review changed code and configuration for performance regressions."""
+    _review_anchored_command(report, model, context_path, trace_path, "performance")
+
+
+@app.command("concurrency")
+def review_commit_concurrency(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    context_path: Annotated[
+        Path | None,
+        typer.Option("--context", help="Optional CACRA report for the same comparison."),
+    ] = None,
+    trace_path: Annotated[
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Review changed code and configuration for concurrency regressions."""
+    _review_anchored_command(report, model, context_path, trace_path, "concurrency")
+
+
+def _review_anchored_command(
+    report: Path,
+    model: str,
+    context_path: Path | None,
+    trace_path: Path | None,
+    specialist: Literal["performance", "concurrency"],
+) -> None:
     try:
         import httpx
     except ModuleNotFoundError as exc:
@@ -423,6 +450,7 @@ def review_commit_performance(
         typer.echo("Error: Install review support with pip install -e '.[llm]'.", err=True)
         raise typer.Exit(1) from None
 
+    from codesentinel.concurrency_review import review_concurrency
     from codesentinel.context_resolver.models import ContextReport
     from codesentinel.llm.providers.ollama import request_review
     from codesentinel.performance_review import review_performance
@@ -444,11 +472,12 @@ def review_commit_performance(
             raise typer.Exit(1) from None
 
     model = _local_model(model)
+    review = review_concurrency if specialist == "concurrency" else review_performance
     try:
         with ExitStack() as stack:
             trace = _open_trace(stack, trace_path)
             client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
-            result = review_performance(
+            result = review(
                 analysis,
                 lambda prompt, payload, schema: request_review(
                     client,
@@ -466,7 +495,7 @@ def review_commit_performance(
     except OSError as exc:
         if trace_path is None:
             raise
-        typer.echo(f"Error: Unable to write performance trace: {exc}", err=True)
+        typer.echo(f"Error: Unable to write {specialist} trace: {exc}", err=True)
         raise typer.Exit(1) from None
     typer.echo(result.model_dump_json(indent=2))
     if result.status in {"partial", "failed"}:
