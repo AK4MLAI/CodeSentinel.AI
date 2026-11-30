@@ -486,12 +486,31 @@ def review_commit_standards(
     )
 
 
+@app.command("maintainability")
+def review_commit_maintainability(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    context_path: Annotated[
+        Path | None,
+        typer.Option("--context", help="Optional CACRA report for the same comparison."),
+    ] = None,
+    trace_path: Annotated[
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Review changed code for concrete maintenance costs."""
+    _review_anchored_command(report, model, context_path, trace_path, "maintainability")
+
+
 def _review_anchored_command(
     report: Path,
     model: str,
     context_path: Path | None,
     trace_path: Path | None,
-    specialist: Literal["performance", "concurrency", "error-handling", "standards"],
+    specialist: Literal[
+        "performance", "concurrency", "error-handling", "standards", "maintainability"
+    ],
     *,
     guidelines_path: Path | None = None,
     checks_path: Path | None = None,
@@ -508,6 +527,7 @@ def _review_anchored_command(
     from codesentinel.context_resolver.models import ContextReport
     from codesentinel.error_handling_review import review_error_handling
     from codesentinel.llm.providers.ollama import request_review
+    from codesentinel.maintainability_review import review_maintainability
     from codesentinel.performance_review import review_performance
     from codesentinel.standards_review import AutomatedChecks, ProjectGuidelines, review_standards
 
@@ -549,6 +569,7 @@ def _review_anchored_command(
     review = {
         "concurrency": review_concurrency,
         "error-handling": review_error_handling,
+        "maintainability": review_maintainability,
         "performance": review_performance,
         "standards": partial(review_standards, guidelines=guidelines, checks=checks),
     }[specialist]

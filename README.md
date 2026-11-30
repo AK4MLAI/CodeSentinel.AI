@@ -308,6 +308,36 @@ of evidence each. Use the same exclusions for the input reports and keep
 optional `--trace` output local. Missing or omitted evidence is reported
 in `gaps`; `partial` and `failed` exit with code 1 and still print JSON.
 
+## Maintainability review
+
+The Maintainability Review Agent checks whether changed code adds a concrete
+cost to future changes or isolated tests. It looks for unnecessary complexity,
+duplicated rules, mixed responsibilities, coupling, needless or rigid
+abstractions, hard-to-follow logic, testability barriers, brittle assumptions,
+and divergence from established architecture. Ordinary naming and formatting
+belong to Standards Review, and missing tests alone are not a finding.
+
+```powershell
+codesentinel maintainability .\original.json --model YOUR_LOCAL_MODEL `
+    --context .\context.json --trace .\logs\maintainability.jsonl |
+    Set-Content -Encoding UTF8 maintainability.json
+```
+
+`--context` is optional and must cover the same base and target. The agent
+uses CACRA's local paths and snippets even if CACRA's model call failed.
+It can also surface up to three similar excerpts from other visible diff
+hunks per request. These are comparison candidates, not detected defects.
+It sends up to 24 requests to local Ollama, each capped at 9,000 UTF-8 bytes
+of evidence. Keep optional traces local because they can contain source.
+
+Findings cite a changed line, describe a specific change or test scenario
+and its maintenance cost, and suggest a verifiable improvement. The report
+marks findings that cite supporting evidence beyond the primary hunk.
+Architectural drift requires evidence of an established pattern in another
+file. Excerpt IDs in `similar_evidence` resolve to target paths and lines; CACRA IDs resolve
+in the input context report. `partial` and `failed` exit with code 1 and
+still print JSON.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed

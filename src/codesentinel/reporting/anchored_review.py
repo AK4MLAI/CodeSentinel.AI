@@ -143,6 +143,7 @@ def review_hunks(
     specialist: str,
     separate_snapshots: bool = False,
     prioritize_tests: bool = False,
+    require_primary_citation: bool = True,
     supplemental: Callable[[HunkEvidence, set[tuple[Side, int]]], Iterable[EvidenceItem]]
     | None = None,
 ) -> HunkReviewReport[_FindingType]:
@@ -261,6 +262,7 @@ def review_hunks(
                 anchor,
                 ids,
                 anchors,
+                require_primary_citation=require_primary_citation,
             )
     if report.reviewed_hunk_ids:
         report.status = "partial" if report.gaps else "complete"
@@ -283,6 +285,8 @@ def _review_hunk(
     anchor: HunkEvidence,
     ids: set[str],
     anchors: set[tuple[Side, int]],
+    *,
+    require_primary_citation: bool,
 ) -> None:
     path = anchor.path
     try:
@@ -300,7 +304,11 @@ def _review_hunk(
     seen: set[tuple[StrEnum, Side, int, str]] = set()
     for item in result.findings:
         cited = set(item.evidence_ids)
-        if ident not in cited or cited - ids or (item.side, item.line) not in anchors:
+        if (
+            (require_primary_citation and ident not in cited)
+            or cited - ids
+            or (item.side, item.line) not in anchors
+        ):
             invalid = True
             continue
         key = (item.category, item.side, item.line, item.title.casefold())
@@ -310,6 +318,11 @@ def _review_hunk(
                 finding_model.model_validate(
                     {
                         **item.model_dump(),
+                        "evidence_ids": (
+                            item.evidence_ids
+                            if require_primary_citation
+                            else list(dict.fromkeys([ident, *item.evidence_ids]))
+                        ),
                         "path": (anchor.old_path or path) if item.side == "base" else path,
                         "hunk_id": ident,
                     }
