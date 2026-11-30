@@ -97,6 +97,34 @@ codesentinel context original.json --config analyzer.yml --model YOUR_LOCAL_MODE
 Get-Content .\logs\cacra.jsonl
 ```
 
+## Architecture review
+
+Run the Architecture Review Agent on a CACRA report. It checks for regressions
+in SOLID, coupling, separation of concerns, layering, dependency direction,
+design patterns, domain boundaries, and API design. It does not impose a
+specific layering convention or recommend a pattern without evidence of a
+concrete problem.
+
+```powershell
+codesentinel architecture .\context.json --model YOUR_LOCAL_MODEL `
+    --trace .\logs\architecture.jsonl | Set-Content -Encoding UTF8 architecture.json
+```
+
+The agent sends up to 24 separate requests to local Ollama, one per changed
+file with available evidence. Each request includes only that change and
+its linked excerpts and dependency paths, capped at 8,000 UTF-8 bytes of
+evidence. Calls and inheritance links are prioritized over incidental
+references. It does not reread the Git repository or depend on CACRA's
+model succeeding; it uses the local evidence CACRA already collected.
+
+Findings identify the change, category, architectural consequence,
+recommended fix, and evidence IDs that resolve in the CACRA report. Missing
+local evidence, omitted evidence, and failed model batches are reported as
+gaps; other batches continue. `partial` and `failed` exit with code 1 and
+still print the report. An empty findings list does not prove that the
+architecture is sound. Tracing is optional; keep traces local because they
+can contain source excerpts.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed

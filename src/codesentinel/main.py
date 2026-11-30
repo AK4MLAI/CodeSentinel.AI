@@ -164,10 +164,7 @@ def resolve_commit_context(
         typer.echo("Error: Expected a readable Commit Analyzer JSON report.", err=True)
         raise typer.Exit(1) from None
 
-    model = model.strip()
-    if not model or model.lower().endswith("-cloud") or ":cloud" in model.lower():
-        typer.echo("Error: Select a locally installed, non-cloud Ollama model.", err=True)
-        raise typer.Exit(1)
+    model = _local_model(model)
 
     try:
         config = (
@@ -207,6 +204,68 @@ def resolve_commit_context(
     typer.echo(result.model_dump_json(indent=2))
     if result.status in {"partial", "failed"}:
         raise typer.Exit(1)
+
+
+@app.command("architecture")
+def review_commit_architecture(
+    report: Annotated[Path, typer.Argument(help="Existing CACRA context JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    trace_path: Annotated[
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Review architecture regressions using the supplied CACRA evidence."""
+    try:
+        import httpx
+    except ModuleNotFoundError as exc:
+        if exc.name != "httpx":
+            raise
+        typer.echo("Error: Install review support with pip install -e '.[llm]'.", err=True)
+        raise typer.Exit(1) from None
+
+    from codesentinel.architecture_review import review_architecture
+    from codesentinel.context_resolver.models import ContextReport
+    from codesentinel.llm.providers.ollama import request_review
+
+    try:
+        context = ContextReport.model_validate_json(report.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeError, ValidationError):
+        typer.echo("Error: Expected a readable CACRA context JSON report.", err=True)
+        raise typer.Exit(1) from None
+
+    model = _local_model(model)
+    try:
+        with ExitStack() as stack:
+            trace = _open_trace(stack, trace_path)
+            client = stack.enter_context(httpx.Client(timeout=90.0, trust_env=False))
+            result = review_architecture(
+                context,
+                lambda prompt, payload, schema: request_review(
+                    client,
+                    model,
+                    prompt,
+                    payload,
+                    schema,
+                    trace=trace,
+                ),
+            )
+    except OSError as exc:
+        if trace_path is None:
+            raise
+        typer.echo(f"Error: Unable to write architecture trace: {exc}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(result.model_dump_json(indent=2))
+    if result.status in {"partial", "failed"}:
+        raise typer.Exit(1)
+
+
+def _local_model(model: str) -> str:
+    model = model.strip()
+    if not model or model.lower().endswith("-cloud") or ":cloud" in model.lower():
+        typer.echo("Error: Select a locally installed, non-cloud Ollama model.", err=True)
+        raise typer.Exit(1)
+    return model
 
 
 def _open_trace(stack: ExitStack, path: Path | None) -> TextIO | None:

@@ -1,0 +1,406 @@
+﻿{
+  "schema_version": "1.0",
+  "commit": "7fc1c35da3a16e728595153ac3193c73844d1155",
+  "base_commit": "19b6d6a8dccc9f2c6b4e7568b437478ba38ac7b2",
+  "status": "partial",
+  "reviewed_change_ids": [
+    "C3",
+    "C4",
+    "C5",
+    "C7",
+    "C8",
+    "C9",
+    "C10",
+    "C11",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19"
+  ],
+  "findings": [
+    {
+      "category": "coupling",
+      "title": "High coupling between controller and DTO",
+      "explanation": "The `BatchSubmissionRetryResponse` DTO is being referenced and used directly in the `BatchSubmissionController`. This creates a tight coupling between the controller and the DTO, which can make the system harder to maintain and test.",
+      "recommendation": "Consider introducing an intermediary service layer to handle the conversion between DTOs and domain objects. This will reduce coupling and make the system more modular and testable.",
+      "evidence_ids": [
+        "I21",
+        "D11",
+        "D13",
+        "I23",
+        "I25"
+      ],
+      "change_id": "C3",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/api/dto/BatchSubmissionRetryResponse.java"
+    },
+    {
+      "category": "layering",
+      "title": "Potential violation of layering",
+      "explanation": "The `BatchSubmissionRetryResponse` DTO is being used in the controller layer, which suggests that it might be leaking into the presentation layer. This could indicate a potential violation of the layering principle, where the presentation layer should only interact with the application layer.",
+      "recommendation": "Review the responsibilities of each layer and ensure that the DTO is only used in the appropriate layers. If necessary, refactor the DTO to be used in a more appropriate layer.",
+      "evidence_ids": [
+        "I21",
+        "D11",
+        "D13",
+        "I23",
+        "I25"
+      ],
+      "change_id": "C3",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/api/dto/BatchSubmissionRetryResponse.java"
+    },
+    {
+      "category": "dependency_direction",
+      "title": "Potential violation of dependency direction",
+      "explanation": "The `BatchSubmissionRetryResponse` DTO is being referenced and used by the controller, which suggests that it might be leaking into the presentation layer. This could indicate a potential violation of the dependency direction principle, where the presentation layer should not depend on the business logic layer.",
+      "recommendation": "Review the responsibilities of each layer and ensure that the DTO is only used in the appropriate layers. If necessary, refactor the DTO to be used in a more appropriate layer.",
+      "evidence_ids": [
+        "I21",
+        "D11",
+        "D13",
+        "I23",
+        "I25"
+      ],
+      "change_id": "C3",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/api/dto/BatchSubmissionRetryResponse.java"
+    },
+    {
+      "category": "coupling",
+      "title": "High coupling within the configuration properties class",
+      "explanation": "The `BatchSubmissionRetryProperties` class is tightly coupled with itself through recursive method calls (`valueOrDefault` and `positiveOrDefault`). This increases the complexity and maintainability issues.",
+      "recommendation": "Refactor the class to reduce self-calls and encapsulate the logic into smaller, more focused methods. Consider using a utility class for common configuration handling if applicable.",
+      "evidence_ids": [
+        "D15",
+        "D17",
+        "D31",
+        "D33"
+      ],
+      "change_id": "C4",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/BatchSubmissionRetryProperties.java"
+    },
+    {
+      "category": "dependency_direction",
+      "title": "Inconsistent dependency direction",
+      "explanation": "The `BatchSubmissionRetryProperties` class is being referenced by various components (`EinvBatchServiceApplication`, `BatchSubmissionRetryScheduler`, `BatchSubmissionRetrySchedulerTest`), indicating a potential violation of the dependency inversion principle.",
+      "recommendation": "Ensure that the `BatchSubmissionRetryProperties` class is only used by configuration-related components and not by business logic or other layers. Consider moving configuration-related logic to a separate configuration service or utility class.",
+      "evidence_ids": [
+        "D19",
+        "D21",
+        "D23",
+        "D25",
+        "D27"
+      ],
+      "change_id": "C4",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/BatchSubmissionRetryProperties.java"
+    },
+    {
+      "category": "layering",
+      "title": "Potential layering violation",
+      "explanation": "The `BatchSubmissionRetryProperties` class is being referenced by components that are not directly related to configuration, such as `BatchSubmissionRetryScheduler` and `BatchSubmissionRetrySchedulerTest`. This could indicate a layering violation.",
+      "recommendation": "Review the layering of your application to ensure that configuration-related logic is isolated from business logic and other layers. Consider using a dedicated configuration service or utility class to handle configuration-related logic.",
+      "evidence_ids": [
+        "D21",
+        "D23",
+        "D25",
+        "D27"
+      ],
+      "change_id": "C4",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/BatchSubmissionRetryProperties.java"
+    },
+    {
+      "category": "coupling",
+      "title": "High coupling between configuration and business logic",
+      "explanation": "The `ShedLockConfiguration` class is adding business logic (specifically, the creation of a lock provider) that should ideally be in a separate configuration or utility class. This increases coupling between the configuration and business logic, making the code harder to maintain and test.",
+      "recommendation": "Move the lock provider creation logic to a separate utility class or configuration class that is solely responsible for configuration tasks. This will reduce coupling and improve separation of concerns.",
+      "evidence_ids": [
+        "S5",
+        "S27"
+      ],
+      "change_id": "C5",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/ShedLockConfiguration.java"
+    },
+    {
+      "category": "coupling",
+      "title": "Enum in a Business Logic Layer",
+      "explanation": "The `BatchSubmissionRetryStatus` enum is added to the business logic layer, which is typically responsible for the core business rules and logic. Enums can introduce tight coupling by defining a set of constants that are closely tied to the business logic. This can make the code harder to maintain and test.",
+      "recommendation": "Consider moving the `BatchSubmissionRetryStatus` enum to a utility or shared layer that is not directly tied to business logic. This will reduce coupling and make the code more modular and testable.",
+      "evidence_ids": [
+        "S8",
+        "S28"
+      ],
+      "change_id": "C7",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/model/BatchSubmissionRetryStatus.java"
+    },
+    {
+      "category": "coupling",
+      "title": "Increased coupling between `BatchDetailRepository` and `JdbcTemplate`",
+      "explanation": "The method `updateBatchProcessingStatus` in `BatchDetailRepository` directly uses `JdbcTemplate` for database operations. This tight coupling makes the repository dependent on the specific implementation of `JdbcTemplate`, which can lead to difficulties in testing and maintenance.",
+      "recommendation": "Refactor the repository to use a higher-level abstraction or interface for database operations, such as `CrudRepository` or `JpaRepository`, to reduce coupling with `JdbcTemplate` and improve testability. Consider using dependency injection to decouple the repository from the specific database access technology.",
+      "evidence_ids": [
+        "S9",
+        "S10"
+      ],
+      "change_id": "C8",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepository.java"
+    },
+    {
+      "category": "coupling",
+      "title": "High coupling between `BatchSubmissionRetryRepository` and `JdbcBatchSubmissionRetryRepository`",
+      "explanation": "The `BatchSubmissionRetryRepository` interface is implemented by `JdbcBatchSubmissionRetryRepository`, creating a tight coupling between the two. This can make it difficult to change or replace the implementation without affecting the interface.",
+      "recommendation": "Consider introducing an abstraction layer between `BatchSubmissionRetryRepository` and `JdbcBatchSubmissionRetryRepository` to reduce coupling. This could involve creating a new interface that `BatchSubmissionRetryRepository` implements and `JdbcBatchSubmissionRetryRepository` adapts to, allowing for easier swapping of implementations in the future.",
+      "evidence_ids": [
+        "D46",
+        "D47"
+      ],
+      "change_id": "C9",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java"
+    },
+    {
+      "category": "layering",
+      "title": "Potential violation of layering principles",
+      "explanation": "The `BatchSubmissionRetryRepository` interface is being implemented by a repository class, which suggests it may be in the wrong layer of the application. Typically, repository interfaces should be in the data access layer, while business logic should be in the service layer.",
+      "recommendation": "Review the layering of the application and ensure that the `BatchSubmissionRetryRepository` interface and its implementation are placed in the appropriate layers. This may involve moving the interface to a data access layer package and the implementation to a service layer package.",
+      "evidence_ids": [
+        "D46",
+        "D47"
+      ],
+      "change_id": "C9",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java"
+    },
+    {
+      "category": "dependency_direction",
+      "title": "Potential violation of dependency direction",
+      "explanation": "The `BatchSubmissionRetryRepository` interface is being referenced by the `BatchSubmissionRetryScheduler` service, which suggests a potential violation of dependency direction. Typically, services should depend on repositories, not the other way around.",
+      "recommendation": "Review the dependencies between the `BatchSubmissionRetryRepository` interface and the `BatchSubmissionRetryScheduler` service. If the service is not actually using the repository, consider removing the reference. If the service does need the repository, ensure that the dependency direction is correct and that the service is not depending on the repository's implementation details.",
+      "evidence_ids": [
+        "D48"
+      ],
+      "change_id": "C9",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/api/BatchSubmissionRetryRepository.java"
+    },
+    {
+      "category": "coupling",
+      "title": "High coupling between JdbcBatchSubmissionRetryRepository and Spring Data Access",
+      "explanation": "The new class `JdbcBatchSubmissionRetryRepository` imports `DataAccessException` and `DuplicateKeyException` from Spring, indicating a tight coupling with Spring's data access layer. This can make the repository less portable and harder to test in isolation.",
+      "recommendation": "Refactor the repository to use interfaces or abstractions from a more generic data access library, reducing the dependency on Spring-specific exceptions and improving testability and portability.",
+      "evidence_ids": [
+        "S30"
+      ],
+      "change_id": "C10",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/jdbc/JdbcBatchSubmissionRetryRepository.java"
+    },
+    {
+      "category": "dependency_direction",
+      "title": "Introduction of a new dependency in the test",
+      "explanation": "The target commit introduces a new dependency on `BatchSubmissionRetryScheduler` in the test class `BatchSubmissionControllerTest`. This could lead to increased coupling between the test and the production code, as the test now depends on a component that is not part of the controller's direct responsibilities.",
+      "recommendation": "Refactor the test to avoid depending on `BatchSubmissionRetryScheduler`. Instead, focus on testing the controller's interactions with `BatchSubmission` and `EinvBatchErrorAdvise` in isolation. If `BatchSubmissionRetryScheduler` is necessary for the controller's functionality, consider mocking it in the test to maintain loose coupling.",
+      "evidence_ids": [
+        "D24",
+        "S14",
+        "S23"
+      ],
+      "change_id": "C15",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionControllerTest.java"
+    },
+    {
+      "category": "coupling",
+      "title": "Increased coupling between test and production code",
+      "explanation": "The test class now directly imports and uses `JdbcTemplate` from the production code, which increases coupling between the test and production code. This can make the tests harder to maintain and increase the risk of breaking tests when changes are made to the production code.",
+      "recommendation": "Refactor the test to use a mock or stub for `JdbcTemplate` instead of importing it directly from the production code. This will reduce coupling and make the tests more independent of the production code.",
+      "evidence_ids": [
+        "S17",
+        "S32"
+      ],
+      "change_id": "C16",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepositoryTest.java"
+    },
+    {
+      "category": "coupling",
+      "title": "Test class is coupled to a package-level import",
+      "explanation": "The test class `BatchSubmissionRetryQueryCatalogTest.java` imports `java.util.Properties` at the package level. This can lead to tight coupling, as changes to the package structure or the `java.util.Properties` class could affect the test.",
+      "recommendation": "Refactor the test to import only the necessary classes. This will reduce coupling and make the test more maintainable. For example, if `Properties` is only used in a specific method, import it within that method instead of at the package level.",
+      "evidence_ids": [
+        "S18"
+      ],
+      "change_id": "C17",
+      "path": "src/test/java/com/opentext/bn/einv/einvbatchservice/repository/BatchSubmissionRetryQueryCatalogTest.java"
+    }
+  ],
+  "gaps": [
+    {
+      "code": "EXCLUDED_PATHS",
+      "message": "Configured exclusion rules omitted changed paths from analysis.",
+      "path": ".env",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Structural resolution currently supports Java source only.",
+      "path": "build.gradle.kts",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Structural resolution currently supports Java source only.",
+      "path": "src/main/resources/application.yml",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Structural resolution currently supports Java source only.",
+      "path": "src/main/resources/db/changelog/changes/012-batch-submission-retry-status.sql",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Structural resolution currently supports Java source only.",
+      "path": "src/main/resources/db/queries.properties",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "SYMBOL_BUDGET",
+      "message": "The changed Java declaration budget was reached.",
+      "path": null,
+      "side": "target",
+      "line": null
+    },
+    {
+      "code": "SOURCE_UNSUPPORTED",
+      "message": "Structural resolution currently supports Java source only.",
+      "path": "src/test/resources/application-test.yml",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "SEARCH_BUDGET",
+      "message": "Not all Java symbol search terms fit the search budget.",
+      "path": null,
+      "side": "target",
+      "line": null
+    },
+    {
+      "code": "FILE_BUDGET",
+      "message": "The Java file budget for this snapshot was reached.",
+      "path": null,
+      "side": "target",
+      "line": null
+    },
+    {
+      "code": "SEARCH_BUDGET",
+      "message": "Not all Java symbol search terms fit the search budget.",
+      "path": null,
+      "side": "base",
+      "line": null
+    },
+    {
+      "code": "FILE_BUDGET",
+      "message": "The Java file budget for this snapshot was reached.",
+      "path": null,
+      "side": "base",
+      "line": null
+    },
+    {
+      "code": "DEPENDENCY_BUDGET",
+      "message": "The direct dependency path limit was reached.",
+      "path": null,
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "DEPENDENCY_BUDGET",
+      "message": "The indirect dependency path limit was reached.",
+      "path": null,
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "SNIPPET_BUDGET",
+      "message": "Not all anchors fit the snippet count limit.",
+      "path": null,
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "NO_ARCHITECTURE_EVIDENCE",
+      "message": "No source excerpt or dependency path was available for this change.",
+      "path": "build.gradle.kts",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "REVIEW_INPUT_BUDGET",
+      "message": "Some architecture evidence did not fit the per-request byte limit.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/EinvBatchServiceApplication.java",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "REVIEW_MODEL_FAILED",
+      "message": "Could not reach local Ollama or the request timed out.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/EinvBatchServiceApplication.java",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "REVIEW_INPUT_BUDGET",
+      "message": "Some architecture evidence did not fit the per-request byte limit.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/config/BatchSubmissionRetryProperties.java",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "REVIEW_INPUT_BUDGET",
+      "message": "Some architecture evidence did not fit the per-request byte limit.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "REVIEW_MODEL_FAILED",
+      "message": "Could not reach local Ollama or the request timed out.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/controller/BatchSubmissionController.java",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "REVIEW_INPUT_BUDGET",
+      "message": "Some architecture evidence did not fit the per-request byte limit.",
+      "path": "src/main/java/com/opentext/bn/einv/einvbatchservice/repository/BatchDetailRepository.java",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "NO_ARCHITECTURE_EVIDENCE",
+      "message": "No source excerpt or dependency path was available for this change.",
+      "path": "src/main/resources/application.yml",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "NO_ARCHITECTURE_EVIDENCE",
+      "message": "No source excerpt or dependency path was available for this change.",
+      "path": "src/main/resources/db/changelog/changes/012-batch-submission-retry-status.sql",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "NO_ARCHITECTURE_EVIDENCE",
+      "message": "No source excerpt or dependency path was available for this change.",
+      "path": "src/main/resources/db/queries.properties",
+      "side": null,
+      "line": null
+    },
+    {
+      "code": "NO_ARCHITECTURE_EVIDENCE",
+      "message": "No source excerpt or dependency path was available for this change.",
+      "path": "src/test/resources/application-test.yml",
+      "side": null,
+      "line": null
+    }
+  ]
+}
