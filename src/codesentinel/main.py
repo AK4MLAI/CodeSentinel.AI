@@ -503,13 +503,30 @@ def review_commit_maintainability(
     _review_anchored_command(report, model, context_path, trace_path, "maintainability")
 
 
+@app.command("testing")
+def review_commit_testing(
+    report: Annotated[Path, typer.Argument(help="Existing Commit Analyzer JSON report.")],
+    model: Annotated[str, typer.Option("--model", help="Locally installed Ollama model.")],
+    context_path: Annotated[
+        Path | None,
+        typer.Option("--context", help="Optional CACRA report for the same comparison."),
+    ] = None,
+    trace_path: Annotated[
+        Path | None,
+        typer.Option("--trace", help="New Ollama trace file (may contain source)."),
+    ] = None,
+) -> None:
+    """Review changed behavior and test evidence for coverage and assertion gaps."""
+    _review_anchored_command(report, model, context_path, trace_path, "testing")
+
+
 def _review_anchored_command(
     report: Path,
     model: str,
     context_path: Path | None,
     trace_path: Path | None,
     specialist: Literal[
-        "performance", "concurrency", "error-handling", "standards", "maintainability"
+        "performance", "concurrency", "error-handling", "standards", "maintainability", "testing"
     ],
     *,
     guidelines_path: Path | None = None,
@@ -530,6 +547,7 @@ def _review_anchored_command(
     from codesentinel.maintainability_review import review_maintainability
     from codesentinel.performance_review import review_performance
     from codesentinel.standards_review import AutomatedChecks, ProjectGuidelines, review_standards
+    from codesentinel.testing_review import review_testing
 
     try:
         analysis = CommitAnalysis.model_validate_json(report.read_text(encoding="utf-8-sig"))
@@ -572,6 +590,7 @@ def _review_anchored_command(
         "maintainability": review_maintainability,
         "performance": review_performance,
         "standards": partial(review_standards, guidelines=guidelines, checks=checks),
+        "testing": review_testing,
     }[specialist]
     try:
         with ExitStack() as stack:

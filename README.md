@@ -338,6 +338,35 @@ file. Excerpt IDs in `similar_evidence` resolve to target paths and lines; CACRA
 in the input context report. `partial` and `failed` exit with code 1 and
 still print JSON.
 
+## Testing review
+
+The Testing Review Agent checks unit and integration tests, negative paths,
+boundary conditions, regression assertions, concurrency, and database behavior.
+It reviews changed behavior and available test assertions; it does not run
+tests or measure coverage.
+
+```powershell
+codesentinel testing .\original.json --model YOUR_LOCAL_MODEL `
+    --context .\context.json --trace .\logs\testing.jsonl |
+    Set-Content -Encoding UTF8 testing.json
+```
+
+`--context` is optional and must cover the same base and target. The agent
+prioritizes linked CACRA test evidence even if CACRA's model call failed.
+It can also include up to two companion hunks linking a changed test and
+production file by conventional names when the match is unambiguous.
+Name matches are candidates, not proof of coverage. Each of up to 24 local
+model requests carries one primary hunk and supporting evidence within a
+9,000 UTF-8 byte budget. Keep optional traces local because they can contain source.
+
+Findings cite a changed line and give a concrete test scenario and expected
+result. `test_regression` must cite a changed test line; `coverage_suggestion`
+recommends a case not demonstrated by the evidence without claiming no such
+test exists. IDs in `test_evidence` and `production_evidence` resolve to
+companion diffs; CACRA IDs resolve in the input context report. Gaps are
+reported separately.
+`partial` and `failed` exit with code 1 and still print JSON.
+
 ## Correctness review
 
 Run the Commit Analyzer first, then review its report using a locally installed
